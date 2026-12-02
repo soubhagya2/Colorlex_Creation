@@ -79,8 +79,31 @@ export default function Contact() {
 
         <div className="space-y-6 lg:col-span-7">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-              Hum aapka dhyan rakhenge
+            <h1 className="text-3xl font-black leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
+              Hum aapka <br />
+              <span className="relative inline-block bg-gradient-to-r from-purple-400 via-indigo-400 to-cyan-400 bg-clip-text italic text-transparent">
+                dhyan rakhenge!
+                <svg
+                  className="absolute -bottom-2 left-0 h-3 w-full opacity-90"
+                  viewBox="0 0 200 12"
+                  fill="none"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M2 9C50 2 150 2 198 9"
+                    stroke="url(#gradient-swoosh)"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                  <defs>
+                    <linearGradient id="gradient-swoosh" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#c084fc" />
+                      <stop offset="50%" stopColor="#818cf8" />
+                      <stop offset="100%" stopColor="#38bdf8" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </span>
             </h1>
             <p className="mt-3 max-w-xl text-sm text-slate-300 sm:text-base">
               Design, printing ya koi bhi sawaal? Bas humse sampark kariye.

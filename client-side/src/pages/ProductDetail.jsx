@@ -283,8 +283,11 @@ export default function ProductDetail() {
 
   return (
     <div className="space-y-6 pb-8 pt-6 sm:space-y-8 sm:pt-8">
-      {/* Breadcrumb */}
-      <nav className={`${SECTION} flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-400`}>
+      {/* Breadcrumb (desktop only) */}
+      <nav
+        aria-label="Breadcrumb"
+        className={`${SECTION} hidden min-w-0 items-center gap-2 text-xs font-semibold text-slate-400 lg:flex`}
+      >
         <Link to="/" className="shrink-0 transition-colors hover:text-white">Home</Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" />
         <Link to="/catalog" className="shrink-0 transition-colors hover:text-white">Catalog</Link>
@@ -293,7 +296,7 @@ export default function ProductDetail() {
       </nav>
 
       {/* Main configurator grid */}
-      <section className={`${SECTION} grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10`}>
+      <section className={`${SECTION} !mt-0 grid grid-cols-1 items-start gap-6 lg:!mt-8 lg:grid-cols-12 lg:gap-10`}>
         {/* Left: gallery & specs */}
         <div className="space-y-5 sm:space-y-6 lg:col-span-5">
           <div className="group relative overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900 shadow-2xl">

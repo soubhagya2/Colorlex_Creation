@@ -45,7 +45,6 @@ export default function App() {
         <Route path="custom-design" element={<CustomDesignRequest />} />
         <Route path="cart" element={<Cart />} />
         <Route path="checkout" element={<Checkout />} />
-        <Route path="login" element={<Login />} />
         <Route path="account" element={<Account />} />
         <Route path="proof/:requestId" element={<ProofApproval />} />
         <Route path="about" element={<About />} />
@@ -56,7 +55,8 @@ export default function App() {
         <Route path="hero" element={<Hero />} />
       </Route>
 
-      {/* Admin Standalone Routes */}
+      {/* Standalone Login Routes */}
+      <Route path="/login" element={<Login />} />
       <Route path="/admin/login" element={<AdminLogin />} />
 
       {/* Admin Protected Routes */}

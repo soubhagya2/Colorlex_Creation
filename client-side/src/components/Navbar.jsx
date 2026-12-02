@@ -3,7 +3,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Printer,
   User,
-  Menu,
   X,
   Shield,
   Search,
@@ -93,7 +92,6 @@ function NavLink({ to, label, currentPath }) {
 ───────────────────────────────────────────────────────────── */
 
 export default function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [liveResults, setLiveResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -102,7 +100,7 @@ export default function Navbar() {
   const mobileSearchRef = useRef(null);
 
   const { cartItems } = useCart();
-  const { user, logout, isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -119,14 +117,12 @@ export default function Navbar() {
       return;
     }
     navigate(`/catalog?search=${encodeURIComponent(q)}`);
-    setMobileOpen(false);
   };
 
   const handleSelectProduct = (slug) => {
     navigate(`/product/${slug}`);
     setShowDropdown(false);
     setSearchQuery('');
-    setMobileOpen(false);
   };
 
   /* Debounced live search */
@@ -177,17 +173,10 @@ export default function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  /** Close drawer on route change */
+  /** Close search dropdown on route change */
   useEffect(() => {
-    setMobileOpen(false);
     setShowDropdown(false);
   }, [location.pathname, location.search]);
-
-  /** Lock body scroll when drawer is open */
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [mobileOpen]);
 
   const renderSearchDropdown = () => {
     if (!showDropdown || searchQuery.trim().length < 2) return null;
@@ -271,14 +260,18 @@ export default function Navbar() {
           aria-label="Main navigation"
           className="border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-md"
         >
-          {/* ── Row 1: Logo / Nav / Actions ── */}
-          <div className="mx-0 flex items-center justify-between gap-2 px-2 sm:mx-4 sm:px-6 lg:px-8">
+          {/* ── Row 1: Logo / Nav / Actions (Logo hidden on mobile) ── */}
+          <div
+            className={`mx-0 items-center justify-end gap-2 px-2 py-1.5 sm:mx-4 sm:px-6 lg:flex lg:justify-between lg:px-8 lg:py-0 ${
+              user && isAdmin ? 'flex' : 'hidden'
+            }`}
+          >
 
-            {/* Logo */}
+            {/* Logo – desktop only */}
             <Link
               to="/"
               aria-label="ColorLex Creation – Home"
-              className="group flex shrink-0 items-center py-1"
+              className="group hidden shrink-0 items-center py-1 lg:flex"
             >
               <img
                 src="/images/logo a.png"
@@ -355,19 +348,19 @@ export default function Navbar() {
             {/* Right actions */}
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
 
-              {/* Admin badge – desktop only */}
+              {/* Admin badge */}
               {user && isAdmin && (
                 <Link
                   to="/admin/dashboard"
                   aria-label="Open admin panel"
-                  className="hidden items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-semibold text-purple-700 transition-all hover:bg-purple-100 lg:flex"
+                  className="flex items-center gap-1.5 rounded-xl border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-semibold text-purple-700 transition-all hover:bg-purple-100 lg:px-3"
                 >
                   <Shield className="h-3.5 w-3.5" />
                   <span>Admin Panel</span>
                 </Link>
               )}
 
-              {/* User / Sign-In – desktop only (mobile uses the row below) */}
+              {/* User / Sign-In – desktop only (mobile uses bottom navigation bar) */}
               {user ? (
                 <Link
                   to="/account"
@@ -388,7 +381,7 @@ export default function Navbar() {
                 </Link>
               )}
 
-              {/* Cart – desktop only (mobile uses the row below) */}
+              {/* Cart – desktop only (mobile uses bottom navigation bar) */}
               <Link
                 to="/cart"
                 aria-label={cartAriaLabel}
@@ -399,23 +392,11 @@ export default function Navbar() {
                   Cart{totalCartCount > 0 ? ` (${cartCountLabel})` : ''}
                 </span>
               </Link>
-
-              {/* Hamburger – mobile only */}
-              <button
-                type="button"
-                onClick={() => setMobileOpen((v) => !v)}
-                aria-label={mobileOpen ? 'Close menu' : 'Open navigation menu'}
-                aria-expanded={mobileOpen}
-                aria-controls="mobile-menu"
-                className="rounded-xl p-2 text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-              >
-                {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-              </button>
             </div>
           </div>
 
-          {/* ── Row 2: Mobile search bar (below logo row, hidden on desktop) ── */}
-          <div className="border-t border-slate-100 px-3 py-2 sm:px-6 lg:hidden">
+          {/* ── Row 2: Mobile search bar (hidden on desktop) ── */}
+          <div className={`${user && isAdmin ? 'border-t border-slate-100 ' : ''}px-3 py-2 sm:px-6 lg:hidden`}>
             <form
               ref={mobileSearchRef}
               role="search"
@@ -468,157 +449,6 @@ export default function Navbar() {
           </div>
 
         </nav>
-
-
-        {/* ── 3. Mobile Drawer ── */}
-
-        {/* Backdrop */}
-        <div
-          aria-hidden="true"
-          onClick={() => setMobileOpen(false)}
-          className="lg:hidden"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 30,
-            background: 'rgba(2,6,23,0.5)',
-            backdropFilter: 'blur(4px)',
-            transition: 'opacity 0.3s ease',
-            opacity: mobileOpen ? 1 : 0,
-            pointerEvents: mobileOpen ? 'auto' : 'none',
-          }}
-        />
-
-        {/* Drawer */}
-        <div
-          id="mobile-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          className="lg:hidden"
-          style={{
-            position: 'fixed',
-            top: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 40,
-            width: '18rem',
-            maxWidth: '85vw',
-            background: '#fff',
-            boxShadow: '0 25px 50px -12px rgba(0,0,0,.25)',
-            overflowY: 'auto',
-            transform: mobileOpen ? 'translateX(0)' : 'translateX(100%)',
-            transition: 'transform 0.3s ease-in-out',
-          }}
-        >
-          {/* Drawer header */}
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <Link to="/" onClick={() => setMobileOpen(false)} aria-label="ColorLex Creation – Home">
-              <img src="/images/logo a.png" alt="ColorLex Creation" className="h-9 w-auto object-contain" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close navigation menu"
-              className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          {/* Nav links */}
-          <nav aria-label="Mobile primary navigation" className="px-5 py-3">
-            <ul role="list" className="space-y-1">
-              {NAV_LINKS.map(({ to, label }) => {
-                const isActive =
-                  to === '/'
-                    ? location.pathname === '/'
-                    : location.pathname === to || location.pathname.startsWith(to + '/');
-                return (
-                  <li key={to}>
-                    <Link
-                      to={to}
-                      onClick={() => setMobileOpen(false)}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
-                        isActive
-                          ? 'bg-purple-50 text-purple-700'
-                          : 'text-slate-700 hover:bg-slate-50 hover:text-purple-600'
-                      }`}
-                    >
-                      <span>{label}</span>
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </nav>
-
-          {/* Admin link (mobile) */}
-          {user && isAdmin && (
-            <div className="border-t border-slate-100 px-5 py-3">
-              <Link
-                to="/admin/dashboard"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm font-bold text-purple-700 transition-colors hover:bg-purple-100"
-              >
-                <Shield className="h-4 w-4" />
-                Admin Panel Console
-                <ChevronRight className="ml-auto h-4 w-4 text-purple-400" />
-              </Link>
-            </div>
-          )}
-
-          {/* Sign In + Cart in one row */}
-          <div className="border-t border-slate-100 px-5 py-4">
-            <div className="flex items-center gap-2">
-              {user ? (
-                <Link
-                  to="/account"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label={`My account: ${user.name}`}
-                  className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-semibold text-slate-800 shadow-sm transition-colors hover:border-slate-300"
-                >
-                  <User className="h-4 w-4 shrink-0 text-purple-600" />
-                  <span className="truncate">{user.name}</span>
-                </Link>
-              ) : (
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Sign in to your account"
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:text-slate-900"
-                >
-                  <User className="h-4 w-4 text-slate-600" />
-                  <span>Sign In</span>
-                </Link>
-              )}
-
-              <Link
-                to="/cart"
-                onClick={() => setMobileOpen(false)}
-                aria-label={cartAriaLabel}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 px-3 py-3 text-white shadow-md shadow-purple-600/25 transition-transform active:scale-95"
-              >
-                <Printer className="h-4 w-4" />
-                <span className="text-xs font-bold">
-                  Cart{totalCartCount > 0 ? ` (${cartCountLabel})` : ''}
-                </span>
-              </Link>
-            </div>
-
-            {user && (
-              <button
-                type="button"
-                onClick={() => { logout(); setMobileOpen(false); }}
-                className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800"
-              >
-                Sign Out
-              </button>
-            )}
-          </div>
-        </div>
 
       </header>
     </>

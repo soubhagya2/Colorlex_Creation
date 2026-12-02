@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Lock, Mail, User, Phone, AlertCircle, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
+import { Mail, User, Phone, AlertCircle, ArrowRight, Sparkles, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
   const [isRegister, setIsRegister] = useState(false);
@@ -65,7 +66,7 @@ export default function Login() {
   const inputCls = "w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 transition";
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12 relative overflow-hidden bg-slate-950">
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden bg-slate-950 text-slate-100 selection:bg-purple-600 selection:text-white">
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-slate-800/30 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-950/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -117,10 +118,7 @@ export default function Login() {
             </div>
             <div>
               <label className="block text-[11px] font-bold text-slate-300 mb-1.5 uppercase tracking-wider">Password</label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className={inputCls} />
-              </div>
+              <PasswordInput key="login-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <button type="submit" disabled={submitting} className="w-full mt-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-purple-600/30 flex items-center justify-center space-x-2 transition-all disabled:opacity-50 text-sm">
               <span>{submitting ? 'Authenticating...' : 'Sign In'}</span>
@@ -133,7 +131,6 @@ export default function Login() {
               { label: 'Full Name', icon: User, type: 'text', value: regName, onChange: setRegName, placeholder: 'John Doe' },
               { label: 'Email Address', icon: Mail, type: 'email', value: regEmail, onChange: setRegEmail, placeholder: 'customer@domain.com' },
               { label: 'Phone Number', icon: Phone, type: 'tel', value: regPhone, onChange: setRegPhone, placeholder: '+91 98765 43210', required: false },
-              { label: 'Password', icon: Lock, type: 'password', value: regPassword, onChange: setRegPassword, placeholder: '••••••••' },
             ].map(({ label, icon: Icon, type, value, onChange, placeholder, required = true }) => (
               <div key={label}>
                 <label className="block text-[11px] font-bold text-slate-300 mb-1.5 uppercase tracking-wider">{label}</label>
@@ -143,6 +140,10 @@ export default function Login() {
                 </div>
               </div>
             ))}
+            <div>
+              <label className="block text-[11px] font-bold text-slate-300 mb-1.5 uppercase tracking-wider">Password</label>
+              <PasswordInput key="register-password" value={regPassword} onChange={(e) => setRegPassword(e.target.value)} />
+            </div>
             <button type="submit" disabled={submitting} className="w-full mt-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-purple-600/30 flex items-center justify-center space-x-2 transition-all disabled:opacity-50 text-sm">
               <span>{submitting ? 'Creating Account...' : 'Register Account'}</span>
               <ArrowRight className="w-4 h-4" />
