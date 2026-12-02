@@ -2,19 +2,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Sparkles, Upload, ShoppingBag, Layers, Star, CheckCircle2, ShieldCheck, Truck,
-  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronRight
+  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronRight, Zap, Minus, Plus, Check
 } from 'lucide-react';
-import { apiFetch } from '../services/api';
+import { apiFetch, API_BASE_URL } from '../services/api';
 import { useCart } from '../context/CartContext';
 
-/* Same shared horizontal margin as Home and Services. Change it in all three together. */
-const SECTION = 'mx-8';
+/* Same shared horizontal margin as Home and Footer. */
+const SECTION = 'mx-3 sm:mx-6 lg:mx-8';
 
-/* Shared look for selectable option buttons */
+/* Shared look for selectable option pills */
 const optionClass = (selected) =>
   `rounded-xl border text-left transition-all ${
     selected
-      ? 'border-purple-500 bg-purple-600/20 text-white shadow-md shadow-purple-600/20'
+      ? 'border-purple-500 bg-purple-600/20 text-white shadow-sm shadow-purple-600/20'
       : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:text-white'
   }`;
 
@@ -117,7 +117,8 @@ export default function ProductDetail() {
   const [artworkFileUrl, setArtworkFileUrl] = useState('');
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState('');
-  const [customInstructions] = useState('');
+  const [customInstructions, setCustomInstructions] = useState('');
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const [priceCalculation, setPriceCalculation] = useState(null);
   const [suggestedProducts, setSuggestedProducts] = useState([]);
@@ -131,6 +132,7 @@ export default function ProductDetail() {
     setSelectedTurnaround(prod.turnaroundOptions?.[0]?.name || '');
     setQuantity(1);
     setActiveImageIdx(0);
+    setAddedToCart(false);
   };
 
   // Fetch product, falling back to seed data only for the photo frame slug
@@ -156,7 +158,7 @@ export default function ProductDetail() {
     return () => { cancelled = true; };
   }, [slug]);
 
-  // Live price calculation
+  // Live price calculation (matches backend priceCalculator.js)
   useEffect(() => {
     if (!product) return;
 
@@ -169,17 +171,27 @@ export default function ProductDetail() {
     const unitBase = basePrice + sizeMod + matMod + finMod;
 
     let discountPct = 0;
+    let customPricePerUnit = null;
     if (product.bulkPricing?.length > 0) {
       const sorted = [...product.bulkPricing].sort((a, b) => b.minQty - a.minQty);
       const match = sorted.find((t) => quantity >= t.minQty);
-      if (match) discountPct = match.discountPercentage || 0;
+      if (match) {
+        if (match.pricePerUnit && match.pricePerUnit > 0) {
+          customPricePerUnit = match.pricePerUnit;
+        } else if (match.discountPercentage) {
+          discountPct = match.discountPercentage;
+        }
+      }
     }
 
-    const discountedUnit = unitBase * (1 - discountPct / 100);
-    const subtotal = discountedUnit * quantity;
+    const discountedUnit =
+      customPricePerUnit !== null
+        ? customPricePerUnit + sizeMod + matMod + finMod
+        : unitBase * (1 - discountPct / 100);
+    const subtotal = Math.max(0.1, discountedUnit) * quantity;
 
     setPriceCalculation({
-      rawUnitPrice: unitBase,
+      rawUnitPrice: Number(unitBase.toFixed(2)),
       finalUnitPrice: Number(discountedUnit.toFixed(2)),
       discountPercentage: discountPct,
       turnaroundFee: turnFee,
@@ -213,48 +225,70 @@ export default function ProductDetail() {
     return () => { cancelled = true; };
   }, [product]);
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingFile(true);
     setUploadedFileName(file.name);
-    setTimeout(() => {
-      setArtworkFileUrl(`https://colorlex-cdn.com/artwork-uploads/${file.name}`);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${API_BASE_URL}/upload`, { method: 'POST', body: formData });
+      const data = await res.json();
+      if (res.ok && data?.success && data.fileUrl) {
+        setArtworkFileUrl(data.fileUrl);
+      } else {
+        setArtworkFileUrl(file.name);
+      }
+    } catch {
+      setArtworkFileUrl(file.name);
+    } finally {
       setUploadingFile(false);
-    }, 800);
+    }
+  };
+
+  const buildOrderItem = () => ({
+    product: product._id,
+    slug: product.slug,
+    title: product.name,
+    image: product.images?.[0] || '',
+    variantSelections: {
+      size: selectedSize,
+      material: selectedMaterial,
+      finish: selectedFinish,
+      turnaround: selectedTurnaround,
+      artworkMode: artworkOption,
+      instructions: customInstructions.trim()
+    },
+    quantity,
+    unitPrice: priceCalculation.finalUnitPrice,
+    calculatedPrice: priceCalculation.totalPrice,
+    artworkUrl: artworkOption === 'upload' ? artworkFileUrl : 'COLORLEX_IN_HOUSE_DESIGN'
+  });
+
+  const handleOrderNow = () => {
+    if (!product || !priceCalculation) return;
+    navigate('/checkout', { state: { directItem: buildOrderItem() } });
   };
 
   const handleAddToCart = () => {
     if (!product || !priceCalculation) return;
-    addToCart({
-      product: product._id,
-      title: product.name,
-      variantSelections: {
-        size: selectedSize,
-        material: selectedMaterial,
-        finish: selectedFinish,
-        turnaround: selectedTurnaround,
-        artworkMode: artworkOption,
-        instructions: customInstructions
-      },
-      quantity,
-      unitPrice: priceCalculation.finalUnitPrice,
-      calculatedPrice: priceCalculation.totalPrice,
-      artworkUrl: artworkOption === 'upload' ? artworkFileUrl : 'COLORLEX_IN_HOUSE_DESIGN'
-    });
-    navigate('/cart');
+    addToCart(buildOrderItem());
+    setAddedToCart(true);
   };
 
   const handleWhatsAppDesignOrder = () => {
     const phone = '917735249873';
+    const noteLine = customInstructions.trim() ? `\n• Note: ${customInstructions.trim()}` : '';
     const message = encodeURIComponent(
       `👋 Hello ColorLex Creation!\n\nI want to order: *${product.name}*\n` +
-        `• Size: ${selectedSize}\n` +
-        `• Frame Material: ${selectedMaterial}\n` +
-        `• Finish: ${selectedFinish}\n` +
+        (selectedSize ? `• Size: ${selectedSize}\n` : '') +
+        (selectedMaterial ? `• Material: ${selectedMaterial}\n` : '') +
+        (selectedFinish ? `• Finish: ${selectedFinish}\n` : '') +
         `• Quantity: ${quantity} Unit(s)\n` +
-        `• Estimated Price: ₹${priceCalculation?.totalPrice || product.basePrice}\n\n` +
-        `🎨 I need your team to *make the custom design/photo retouching* for me.\nPlease let me know how to send my photos!`
+        `• Estimated Price: ₹${priceCalculation?.totalPrice || product.basePrice}` +
+        noteLine +
+        `\n\nPlease help me complete this order!`
     );
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank');
   };
@@ -280,13 +314,19 @@ export default function ProductDetail() {
   }
 
   const reviews = product.reviews || PHOTO_FRAME_SEED.reviews;
+  const isPhotoFrame =
+    product.slug === 'photo-frame-printing' || product.category?.slug === 'photo-printing';
+  const presetQuantities =
+    product.bulkPricing?.length > 1
+      ? product.bulkPricing.map((t) => t.minQty).filter((q, idx, arr) => q > 0 && arr.indexOf(q) === idx).slice(0, 4)
+      : [1, 2, 5, 10];
 
   return (
     <div className="space-y-6 pb-8 pt-6 sm:space-y-8 sm:pt-8">
-      {/* Breadcrumb (desktop only) */}
+      {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className={`${SECTION} hidden min-w-0 items-center gap-2 text-xs font-semibold text-slate-400 lg:flex`}
+        className={`${SECTION} flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-400`}
       >
         <Link to="/" className="shrink-0 transition-colors hover:text-white">Home</Link>
         <ChevronRight className="h-3.5 w-3.5 shrink-0" />
@@ -296,7 +336,7 @@ export default function ProductDetail() {
       </nav>
 
       {/* Main configurator grid */}
-      <section className={`${SECTION} !mt-0 grid grid-cols-1 items-start gap-6 lg:!mt-8 lg:grid-cols-12 lg:gap-10`}>
+      <section className={`${SECTION} grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10`}>
         {/* Left: gallery & specs */}
         <div className="space-y-5 sm:space-y-6 lg:col-span-5">
           <div className="group relative overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900 shadow-2xl">
@@ -309,10 +349,10 @@ export default function ProductDetail() {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
               <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
                 <span className="rounded-lg bg-purple-600/90 px-2.5 py-1 text-[9px] font-black uppercase text-white shadow-md backdrop-blur-md sm:text-[10px]">
-                  Premium Photo Frame
+                  {product.category?.name || 'Custom Print'}
                 </span>
                 <span className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 text-[9px] font-black uppercase text-white shadow-md sm:text-[10px]">
-                  300 DPI Archival Print
+                  300 DPI CMYK Print
                 </span>
               </div>
             </div>
@@ -362,7 +402,7 @@ export default function ProductDetail() {
           <div className="grid grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2">
             <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
               <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>Shatter-Resistant Glass</span>
+              <span>Free Digital Proof</span>
             </div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
               <Truck className="h-4 w-4 shrink-0 text-purple-400" />
@@ -371,7 +411,7 @@ export default function ProductDetail() {
           </div>
         </div>
 
-        {/* Right: title & configurator */}
+        {/* Right: title & simplified order box */}
         <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -387,58 +427,74 @@ export default function ProductDetail() {
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">{product.description}</p>
           </div>
 
-          <div className={`${PANEL} space-y-6 p-4 sm:p-7`}>
-            {/* 1. Size */}
-            {product.variants?.sizes?.length > 0 && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={LABEL}>1. Choose Frame Size</span>
-                  <span className="shrink-0 text-[11px] font-semibold text-purple-400">
-                    {product.variants.sizes.length} sizes
+          <div className={`${PANEL} space-y-5 p-4 sm:p-6`}>
+            {/* Live Price Header */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+              <div>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Estimated Total
+                </span>
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-2xl font-black text-white sm:text-3xl">
+                    ₹{priceCalculation?.totalPrice ?? product.basePrice}
                   </span>
+                  {priceCalculation && (
+                    <span className="text-xs font-medium text-slate-400">
+                      (₹{priceCalculation.finalUnitPrice} / unit)
+                    </span>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              </div>
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
+                Free proof before print
+              </span>
+            </div>
+
+            {/* Size */}
+            {product.variants?.sizes?.length > 0 && (
+              <div className="space-y-2">
+                <span className={LABEL}>Size</span>
+                <div className="flex flex-wrap gap-2">
                   {product.variants.sizes.map((s) => (
                     <button
                       key={s.name}
                       type="button"
                       onClick={() => setSelectedSize(s.name)}
-                      className={`${optionClass(selectedSize === s.name)} p-3`}
+                      className={`${optionClass(selectedSize === s.name)} px-3 py-2 text-xs`}
                     >
-                      <span className="block text-xs font-bold">{s.name}</span>
-                      {s.dimensions && <span className="mt-0.5 block text-[10px] text-slate-400">{s.dimensions}</span>}
-                      <span className="mt-1 block text-[11px] font-extrabold text-purple-400">
-                        {s.priceModifier === 0 ? 'Base Price' : `+₹${s.priceModifier}`}
-                      </span>
+                      <span className="font-bold">{s.name}</span>
+                      {s.priceModifier > 0 && (
+                        <span className="ml-1.5 text-[11px] font-semibold text-purple-400">+₹{s.priceModifier}</span>
+                      )}
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* 2. Material */}
+            {/* Material */}
             {product.variants?.materials?.length > 0 && (
-              <div className="space-y-2.5">
-                <span className={LABEL}>2. Frame Finish & Material</span>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <span className={LABEL}>Material</span>
+                <div className="flex flex-wrap gap-2">
                   {product.variants.materials.map((m) => (
                     <button
                       key={m.name}
                       type="button"
                       onClick={() => setSelectedMaterial(m.name)}
-                      className={`${optionClass(selectedMaterial === m.name)} flex items-center justify-between gap-2 p-3`}
+                      className={`${optionClass(selectedMaterial === m.name)} inline-flex items-center gap-2 px-3 py-2 text-xs`}
                     >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        {m.colorCode && (
-                          <span
-                            className="h-4 w-4 shrink-0 rounded-full border border-white/20"
-                            style={{ backgroundColor: m.colorCode }}
-                          />
-                        )}
-                        <span className="truncate text-xs font-bold">{m.name}</span>
-                      </span>
-                      {m.priceModifier > 0 && (
-                        <span className="shrink-0 text-[10px] font-bold text-purple-400">+₹{m.priceModifier}</span>
+                      {m.colorCode && (
+                        <span
+                          className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/20"
+                          style={{ backgroundColor: m.colorCode }}
+                        />
+                      )}
+                      <span className="font-bold">{m.name}</span>
+                      {m.priceModifier !== 0 && (
+                        <span className="text-[11px] font-semibold text-purple-400">
+                          {m.priceModifier > 0 ? `+₹${m.priceModifier}` : `-₹${Math.abs(m.priceModifier)}`}
+                        </span>
                       )}
                     </button>
                   ))}
@@ -446,24 +502,21 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* 3. Finish */}
+            {/* Finish */}
             {product.variants?.finishes?.length > 0 && (
-              <div className="space-y-2.5">
-                <span className={LABEL}>3. Glass & Print Finish</span>
-                <div className="space-y-2">
+              <div className="space-y-2">
+                <span className={LABEL}>Finish</span>
+                <div className="flex flex-wrap gap-2">
                   {product.variants.finishes.map((f) => (
                     <button
                       key={f.name}
                       type="button"
                       onClick={() => setSelectedFinish(f.name)}
-                      className={`${optionClass(selectedFinish === f.name)} flex w-full items-center justify-between gap-2 p-3`}
+                      className={`${optionClass(selectedFinish === f.name)} px-3 py-2 text-xs`}
                     >
-                      <span className="min-w-0">
-                        <span className="block text-xs font-bold">{f.name}</span>
-                        {f.desc && <span className="mt-0.5 block text-[11px] text-slate-400">{f.desc}</span>}
-                      </span>
+                      <span className="font-bold">{f.name}</span>
                       {f.priceModifier > 0 && (
-                        <span className="shrink-0 text-xs font-bold text-purple-400">+₹{f.priceModifier}</span>
+                        <span className="ml-1.5 text-[11px] font-semibold text-purple-400">+₹{f.priceModifier}</span>
                       )}
                     </button>
                   ))}
@@ -471,70 +524,123 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* 4. Quantity */}
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className={LABEL}>4. Select Quantity</span>
-                {priceCalculation?.discountPercentage > 0 && (
-                  <span className="rounded-lg border border-emerald-500/40 bg-emerald-950/80 px-2 py-0.5 text-[11px] font-bold text-emerald-400">
-                    Bulk Savings: {priceCalculation.discountPercentage}% OFF
-                  </span>
-                )}
+            {/* Quantity & Delivery Speed */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className={LABEL}>Quantity</span>
+                  {priceCalculation?.discountPercentage > 0 && (
+                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                      {priceCalculation.discountPercentage}% Bulk Off
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center rounded-xl border border-slate-800 bg-slate-950/70">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      className="flex h-9 w-9 items-center justify-center text-slate-300 transition hover:text-white"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="number"
+                      min={1}
+                      aria-label="Quantity"
+                      value={quantity}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        setQuantity(Number.isNaN(val) || val < 1 ? 1 : val);
+                      }}
+                      className="w-14 bg-transparent text-center text-xs font-extrabold text-white focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      onClick={() => setQuantity((q) => q + 1)}
+                      className="flex h-9 w-9 items-center justify-center text-slate-300 transition hover:text-white"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {presetQuantities.map((qty) => (
+                      <button
+                        key={qty}
+                        type="button"
+                        onClick={() => setQuantity(qty)}
+                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
+                          quantity === qty
+                            ? 'border-purple-500 bg-purple-600 text-white'
+                            : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700'
+                        }`}
+                      >
+                        {qty}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 5, 10].map((qty) => (
-                  <button
-                    key={qty}
-                    type="button"
-                    onClick={() => setQuantity(qty)}
-                    className={`rounded-xl border py-2.5 text-center text-xs font-extrabold transition-all ${
-                      quantity === qty
-                        ? 'border-purple-500 bg-purple-600 text-white shadow-md shadow-purple-600/40'
-                        : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:text-white'
-                    }`}
-                  >
-                    {qty}
-                    <span className="hidden sm:inline"> {qty === 1 ? 'Frame' : 'Frames'}</span>
-                  </button>
-                ))}
-              </div>
+
+              {product.turnaroundOptions?.length > 1 && (
+                <div className="space-y-2">
+                  <span className={LABEL}>Delivery Speed</span>
+                  <div className="flex flex-wrap gap-2">
+                    {product.turnaroundOptions.map((t) => (
+                      <button
+                        key={t.name}
+                        type="button"
+                        onClick={() => setSelectedTurnaround(t.name)}
+                        className={`${optionClass(selectedTurnaround === t.name)} px-3 py-2 text-xs`}
+                      >
+                        <span className="font-bold">{t.estimatedDays || t.name}</span>
+                        <span className="ml-1.5 text-[11px] font-semibold text-purple-400">
+                          {t.extraFee > 0 ? `+₹${t.extraFee}` : 'Free'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* 5. Artwork */}
+            {/* Design & Optional Note */}
             <div className="space-y-3 border-t border-slate-800/80 pt-4">
-              <span className={LABEL}>5. Photo & Design Arrangement</span>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => setArtworkOption('we_make_design')}
-                  className={`${optionClass(artworkOption === 'we_make_design')} space-y-1 p-3.5`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-purple-400" />
-                    <span className="text-xs font-bold">We Make The Design</span>
-                  </span>
-                  <span className="block text-[11px] leading-snug text-slate-400">
-                    Send photos via WhatsApp or upload a rough idea; our artists handle cropping, layout & lighting.
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setArtworkOption('upload')}
-                  className={`${optionClass(artworkOption === 'upload')} space-y-1 p-3.5`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Upload className="h-4 w-4 text-blue-400" />
-                    <span className="text-xs font-bold">I Have Ready Photo File</span>
-                  </span>
-                  <span className="block text-[11px] leading-snug text-slate-400">
-                    Upload your high-res JPG, PNG, or PDF file ready for direct printing.
-                  </span>
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className={LABEL}>Design / Artwork</span>
+                <div className="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setArtworkOption('we_make_design')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      artworkOption === 'we_make_design'
+                        ? 'bg-purple-600 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>We Design It</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArtworkOption('upload')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      artworkOption === 'upload'
+                        ? 'bg-purple-600 text-white'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>Upload File</span>
+                  </button>
+                </div>
               </div>
 
               {artworkOption === 'upload' && (
-                <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950 p-4 text-center">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5">
                   <input
                     type="file"
                     id="artwork-input"
@@ -544,108 +650,110 @@ export default function ProductDetail() {
                   />
                   <label
                     htmlFor="artwork-input"
-                    className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-xl border border-purple-800/60 bg-purple-950/60 px-4 py-2 text-xs font-bold text-purple-400 transition-all hover:text-purple-300"
+                    className="inline-flex min-w-0 cursor-pointer items-center gap-2 text-xs font-bold text-purple-400 hover:text-purple-300"
                   >
                     <Upload className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 truncate">
+                    <span className="truncate">
                       {uploadingFile
-                        ? 'Uploading photo...'
+                        ? 'Uploading...'
                         : uploadedFileName
                         ? `Attached: ${uploadedFileName}`
-                        : 'Choose Photo From Device'}
+                        : 'Choose photo or PDF file'}
                     </span>
                   </label>
-                  <p className="text-[10px] text-slate-400">Supports JPG, PNG up to 50MB</p>
+                  <span className="text-[10px] text-slate-400">JPG, PNG, PDF</span>
                 </div>
               )}
 
-              {artworkOption === 'we_make_design' && (
-                <div className="space-y-1.5 rounded-xl border border-purple-500/30 bg-purple-950/40 p-3.5 text-xs text-purple-200">
-                  <div className="flex items-center gap-1.5 font-bold text-white">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>Free Color & Lighting Enhancement Included</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-slate-300">
-                    Finalize the order here or use the <strong>WhatsApp button</strong> below to chat with our design
-                    team. We send a free digital proof before printing.
-                  </p>
-                </div>
-              )}
+              <input
+                type="text"
+                value={customInstructions}
+                onChange={(e) => setCustomInstructions(e.target.value)}
+                placeholder="Optional note (e.g. text to print, instructions, or send photo via WhatsApp)"
+                aria-label="Optional order note"
+                className="w-full rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-purple-500 focus:outline-none focus:ring-1 focus:ring-purple-500"
+              />
             </div>
 
-            {/* Price & actions */}
-            <div className="space-y-4 border-t border-slate-800 pt-4">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <span className="block text-[11px] font-bold uppercase text-slate-400">Total Amount</span>
-                  <div className="flex flex-wrap items-baseline gap-x-2 text-2xl font-black text-white sm:text-3xl">
-                    <span>₹{priceCalculation?.totalPrice || product.basePrice}</span>
-                    {priceCalculation && (
-                      <span className="text-xs font-normal text-slate-400">
-                        (₹{priceCalculation.finalUnitPrice} / frame)
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <span className="text-[11px] text-slate-400">Includes all taxes & proofing</span>
-              </div>
+            {/* Instant Order & Cart Actions */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleOrderNow}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-purple-600/30 transition-all hover:-translate-y-0.5 hover:from-purple-500 hover:to-indigo-500 active:translate-y-0"
+              >
+                <Zap className="h-4 w-4" />
+                <span>Order Now • ₹{priceCalculation?.totalPrice ?? product.basePrice}</span>
+              </button>
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-purple-600/30 transition-all hover:-translate-y-0.5 hover:from-purple-500 hover:to-indigo-500 active:translate-y-0"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-3 text-xs font-bold text-white transition hover:border-purple-500/60 hover:bg-slate-800"
                 >
-                  <ShoppingBag className="h-4 w-4" />
-                  <span>Add to Cart</span>
+                  {addedToCart ? <Check className="h-4 w-4 text-emerald-400" /> : <ShoppingBag className="h-4 w-4" />}
+                  <span>{addedToCart ? 'Added to Cart' : 'Add to Cart'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleWhatsAppDesignOrder}
                   title="Chat directly on WhatsApp to design and order"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-emerald-950/40 transition-all hover:-translate-y-0.5 hover:bg-emerald-500 active:translate-y-0"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-600/90 px-4 py-3 text-xs font-bold text-white transition hover:bg-emerald-500"
                 >
                   <MessageCircle className="h-4 w-4 fill-white" />
                   <span>Order on WhatsApp</span>
                 </button>
               </div>
+
+              {addedToCart && (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-300">
+                  <span className="font-semibold">Item added to your cart.</span>
+                  <div className="flex items-center gap-3 font-bold">
+                    <Link to="/cart" className="underline hover:text-white">View Cart</Link>
+                    <Link to="/checkout" className="text-white underline hover:text-purple-300">Checkout &rarr;</Link>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Customer gallery */}
-      <section className={`${SECTION} space-y-6`}>
-        <div className="mx-auto max-w-2xl space-y-2 text-center">
-          <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Real Customer Displays</span>
-          <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-            How People Style Their ColorLex Frames
-          </h2>
-          <p className="text-xs text-slate-300 sm:text-sm">
-            From modern gallery walls to desktop keepsakes, see real customer layouts across different sizes.
-          </p>
-        </div>
+      {/* Customer gallery (shown for photo frame / photo printing products) */}
+      {isPhotoFrame && (
+        <section className={`${SECTION} space-y-6`}>
+          <div className="mx-auto max-w-2xl space-y-2 text-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Real Customer Displays</span>
+            <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+              How People Style Their ColorLex Frames
+            </h2>
+            <p className="text-xs text-slate-300 sm:text-sm">
+              From modern gallery walls to desktop keepsakes, see real customer layouts across different sizes.
+            </p>
+          </div>
 
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-6">
-          {GALLERY.map((g) => (
-            <div key={g.alt} className="space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 sm:p-4">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-950">
-                <img
-                  src={g.src}
-                  alt={g.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-6">
+            {GALLERY.map((g) => (
+              <div key={g.alt} className="space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 sm:p-4">
+                <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-950">
+                  <img
+                    src={g.src}
+                    alt={g.alt}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                  />
+                </div>
+                <div className="px-1">
+                  <h3 className="text-sm font-bold text-white">{g.title}</h3>
+                  <p className="mt-0.5 text-xs text-slate-400">{g.text}</p>
+                </div>
               </div>
-              <div className="px-1">
-                <h3 className="text-sm font-bold text-white">{g.title}</h3>
-                <p className="mt-0.5 text-xs text-slate-400">{g.text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Reviews */}
       <section className={`${SECTION} space-y-6`}>

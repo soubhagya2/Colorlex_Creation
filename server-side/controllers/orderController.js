@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Coupon from '../models/Coupon.js';
 import Product from '../models/Product.js';
@@ -6,7 +7,7 @@ import { generateInvoiceHtml } from '../utils/invoiceGenerator.js';
 
 export const createOrder = async (req, res) => {
   try {
-    const { items, shippingAddress, paymentMethod, couponCode, guestInfo } = req.body;
+    const { items, shippingAddress, paymentMethod, couponCode, guestInfo, deliveryType } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Cart items cannot be empty' });
@@ -16,7 +17,13 @@ export const createOrder = async (req, res) => {
     let totalAmount = 0;
 
     for (const item of items) {
-      const product = await Product.findById(item.product);
+      let product = null;
+      if (item.product && mongoose.Types.ObjectId.isValid(item.product)) {
+        product = await Product.findById(item.product);
+      }
+      if (!product && item.slug) {
+        product = await Product.findOne({ slug: item.slug });
+      }
       if (!product) continue;
 
       const calc = calculateProductPrice({
@@ -42,6 +49,10 @@ export const createOrder = async (req, res) => {
       totalAmount += calc.totalPrice;
     }
 
+    if (calculatedItems.length === 0) {
+      return res.status(400).json({ success: false, message: 'Selected products could not be found. Please refresh and try again.' });
+    }
+
     let discountAmount = 0;
     if (couponCode) {
       const coupon = await Coupon.findOne({ code: couponCode.toUpperCase(), isActive: true });
@@ -59,9 +70,10 @@ export const createOrder = async (req, res) => {
       }
     }
 
-    const shippingAmount = totalAmount > 2000 ? 0 : 150;
-    const taxAmount = (totalAmount - discountAmount) * 0.18;
-    const finalAmount = Math.max(0, totalAmount - discountAmount + shippingAmount + taxAmount);
+    const shippingAmount = deliveryType === 'pickup' || totalAmount > 2000 ? 0 : 150;
+    const taxableAmount = Math.max(0, totalAmount - discountAmount);
+    const taxAmount = taxableAmount * 0.18;
+    const finalAmount = Math.max(0, taxableAmount + shippingAmount + taxAmount);
 
     const orderNumber = 'CLX-' + Date.now().toString().substring(3) + Math.floor(Math.random() * 100);
 

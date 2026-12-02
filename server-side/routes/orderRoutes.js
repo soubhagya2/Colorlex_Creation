@@ -8,11 +8,11 @@ import {
   updateTrackingInfo,
   getOrderInvoice
 } from '../controllers/orderController.js';
-import { protect, staffOrAdmin } from '../middleware/auth.js';
+import { protect, optionalProtect, staffOrAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.post('/', createOrder);
+router.post('/', optionalProtect, createOrder);
 router.get('/my-orders', protect, getUserOrders);
 router.get('/admin/all', protect, staffOrAdmin, getAllOrders);
 router.get('/:id', getOrderById);
