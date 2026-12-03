@@ -1,6 +1,8 @@
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
+import Review from '../models/Review.js';
 import { calculateProductPrice } from '../utils/priceCalculator.js';
+import { getBulkProductReviewStats, getProductReviewSummary } from '../utils/reviewStats.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -105,8 +107,18 @@ export const getProducts = async (req, res) => {
     if (sort === 'price_desc') sortOptions = { basePrice: -1 };
     if (sort === 'name') sortOptions = { name: 1 };
 
-    const products = await Product.find(query).populate('category', 'name slug').sort(sortOptions);
-    return res.json({ success: true, count: products.length, data: products });
+    const products = await Product.find(query).populate('category', 'name slug').sort(sortOptions).lean();
+    const statsMap = await getBulkProductReviewStats(products.map((p) => p._id));
+    const enrichedProducts = products.map((p) => {
+      const { reviews: _legacyReviews, ...rest } = p;
+      const stats = statsMap.get(String(p._id));
+      return {
+        ...rest,
+        rating: stats?.averageRating ?? 0,
+        reviewCount: stats?.totalReviews ?? 0
+      };
+    });
+    return res.json({ success: true, count: enrichedProducts.length, data: enrichedProducts });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -119,13 +131,26 @@ export const getProductBySlugOrId = async (req, res) => {
 
     const product = await Product.findOne({
       $or: [{ slug: identifier }, isObjectId ? { _id: identifier } : null].filter(Boolean)
-    }).populate('category', 'name slug');
+    })
+      .populate('category', 'name slug')
+      .lean();
 
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    return res.json({ success: true, data: product });
+    const summary = await getProductReviewSummary(product._id);
+    const { reviews: _legacyReviews, ...productData } = product;
+
+    return res.json({
+      success: true,
+      data: {
+        ...productData,
+        rating: summary.averageRating,
+        reviewCount: summary.totalReviews,
+        ratingDistribution: summary.ratingDistribution
+      }
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -205,6 +230,9 @@ export const updateProduct = async (req, res) => {
     delete updates.__v;
     delete updates.createdAt;
     delete updates.updatedAt;
+    delete updates.rating;
+    delete updates.reviewCount;
+    delete updates.reviews;
     if (!updates.slug || !String(updates.slug).trim()) {
       delete updates.slug;
     }
@@ -243,6 +271,7 @@ export const deleteProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
+    await Review.deleteMany({ product: product._id });
     return res.json({ success: true, message: 'Product deleted successfully' });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

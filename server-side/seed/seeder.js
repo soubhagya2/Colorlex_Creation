@@ -604,26 +604,6 @@ const seedData = async () => {
           { key: 'Glass', value: 'Shatterproof Acrylic' },
           { key: 'Print', value: '300 DPI Archival Luster' },
         ],
-        rating: 4.9,
-        reviewCount: 128,
-        reviews: [
-          {
-            author: 'Aarav Mehta',
-            rating: 5,
-            date: '2 days ago',
-            verified: true,
-            sizePurchased: '12" × 16"',
-            comment: 'The teak wood texture is rich and the 300 DPI print clarity brought our wedding photo to life.',
-          },
-          {
-            author: 'Sneha Patel',
-            rating: 5,
-            date: '1 week ago',
-            verified: true,
-            sizePurchased: '8" × 10"',
-            comment: 'The ColorLex design team sent a digital proof within 2 hours. Super clean packaging.',
-          },
-        ],
       },
       {
         name: 'Photo Editing Services',

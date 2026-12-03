@@ -46,18 +46,8 @@ const productSchema = new mongoose.Schema(
     bulkPricing: [bulkPriceSchema],
     turnaroundOptions: [turnaroundSchema],
     specifications: [{ key: String, value: String }],
-    rating: { type: Number, default: 4.9 },
-    reviewCount: { type: Number, default: 0 },
-    reviews: [
-      {
-        author: { type: String, required: true },
-        rating: { type: Number, default: 5 },
-        comment: { type: String, required: true },
-        date: { type: String, default: 'Recent' },
-        verified: { type: Boolean, default: true },
-        sizePurchased: { type: String }
-      }
-    ]
+    rating: { type: Number, default: 0 },
+    reviewCount: { type: Number, default: 0 }
   },
   { timestamps: true }
 );

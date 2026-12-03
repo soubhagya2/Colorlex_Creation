@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  Sparkles, Upload, ShoppingBag, Layers, Star, CheckCircle2, ShieldCheck, Truck,
-  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronLeft, ChevronRight, Zap, Minus, Plus, Check,
-  ZoomIn, X
+  Sparkles, Upload, ShoppingBag, Layers, ShieldCheck, Truck,
+  MessageCircle, Eye, ArrowRight, ChevronLeft, ChevronRight, Zap, Minus, Plus, Check,
+  X
 } from 'lucide-react';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
+import ProductReviewsSection from '../components/ProductReviewsSection';
 
 /* Same shared horizontal margin as Home and Footer. */
 const SECTION = 'mx-3 sm:mx-6 lg:mx-8';
@@ -80,16 +81,46 @@ const PHOTO_FRAME_SEED = {
     { key: 'Backing System', value: 'MDF Back with Kickstand & Dual Hanging Hooks' },
     { key: 'Orientation', value: 'Supports both Horizontal & Vertical Display' },
     { key: 'Packaging', value: 'Shock-Absorbing Multi-Layer Bubble Wrap in Heavy Box' }
-  ],
-  rating: 4.9,
-  reviewCount: 128,
-  reviews: [
-    { id: 'rev_1', author: 'Aarav Mehta', rating: 5, date: '2 days ago', verified: true, sizePurchased: '12" x 16" (Large Gallery Frame)', framePurchased: 'Warm Teak Natural Oak', comment: 'The frame quality exceeded my expectations! The teak wood texture is rich, and the 300 DPI print clarity brought our wedding photo to life. Highly recommend ColorLex!' },
-    { id: 'rev_2', author: 'Sneha Patel', rating: 5, date: '1 week ago', verified: true, sizePurchased: '8" x 10" (Standard Wall Frame)', framePurchased: 'Matte Charcoal Black Wood', comment: 'Ordered via WhatsApp because I needed help resizing and retouching an old family portrait. The ColorLex design team sent me a digital proof within 2 hours. Super impressed!' },
-    { id: 'rev_3', author: 'Vikram Sengupta', rating: 5, date: '2 weeks ago', verified: true, sizePurchased: '5" x 7" (Classic Portrait)', framePurchased: 'Pure Gallery White', comment: 'Bought 3 frames as gifts. Packed extremely securely, zero scratches on the glass. Anti-glare finish looks very premium on my desk.' },
-    { id: 'rev_4', author: 'Ananya Sharma', rating: 5, date: '3 weeks ago', verified: true, sizePurchased: '10" x 12" (Showcase Portrait)', framePurchased: 'Luxury Royal Walnut', comment: 'Sturdy build and the matte finish looks gorgeous against our gallery wall. The WhatsApp design support for proof approval was flawless.' }
   ]
 };
+
+/** Shared specifications card: shown in the left column on desktop and below Real Customer Displays on mobile. */
+function SpecificationsPanel({ specifications, className = '' }) {
+  if (!specifications?.length) return null;
+
+  return (
+    <div className={`${PANEL} space-y-3 p-4 sm:p-5${className ? ` ${className}` : ''}`}>
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
+        <Layers className="h-4 w-4 text-purple-400" />
+        <span>Specifications & Materials</span>
+      </h3>
+      <div className="divide-y divide-slate-800/80 text-xs">
+        {specifications.map((sp, idx) => (
+          <div key={idx} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:justify-between sm:gap-3">
+            <span className="shrink-0 text-slate-400">{sp.key}</span>
+            <span className="font-semibold text-slate-200 sm:text-right">{sp.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Shared trust badges: shown in the left column on desktop and below Specifications on mobile. */
+function TrustBadges({ className = 'grid' }) {
+  return (
+    <div className={`${className} grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2`}>
+      <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+        <span>Free Digital Proof</span>
+      </div>
+      <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
+        <Truck className="h-4 w-4 shrink-0 text-purple-400" />
+        <span>Safe Transit Packing</span>
+      </div>
+    </div>
+  );
+}
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -352,7 +383,6 @@ export default function ProductDetail() {
     );
   }
 
-  const reviews = product.reviews || PHOTO_FRAME_SEED.reviews;
   const isPhotoFrame =
     product.slug === 'photo-frame-printing' || product.category?.slug === 'photo-printing';
   const presetQuantities =
@@ -385,15 +415,6 @@ export default function ProductDetail() {
                 alt={product.name}
                 className="h-full w-full object-contain"
               />
-
-              <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-                <span className="rounded-lg bg-purple-600/90 px-2.5 py-1 text-[9px] font-black uppercase text-white shadow-md backdrop-blur-md sm:text-[10px]">
-                  {product.category?.name || 'Custom Print'}
-                </span>
-                <span className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-1 text-[9px] font-black uppercase text-white shadow-md sm:text-[10px]">
-                  300 DPI CMYK Print
-                </span>
-              </div>
 
               {productImages.length > 1 && (
                 <>
@@ -446,47 +467,14 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {product.specifications?.length > 0 && (
-            <div className={`${PANEL} space-y-3 p-4 sm:p-5`}>
-              <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">
-                <Layers className="h-4 w-4 text-purple-400" />
-                <span>Specifications & Materials</span>
-              </h3>
-              <div className="divide-y divide-slate-800/80 text-xs">
-                {product.specifications.map((sp, idx) => (
-                  <div key={idx} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:justify-between sm:gap-3">
-                    <span className="shrink-0 text-slate-400">{sp.key}</span>
-                    <span className="font-semibold text-slate-200 sm:text-right">{sp.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <SpecificationsPanel specifications={product.specifications} className="hidden lg:block" />
 
-          <div className="grid grid-cols-1 gap-3 text-xs min-[400px]:grid-cols-2">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>Free Digital Proof</span>
-            </div>
-            <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-slate-300">
-              <Truck className="h-4 w-4 shrink-0 text-purple-400" />
-              <span>Safe Transit Packing</span>
-            </div>
-          </div>
+          <TrustBadges className="hidden lg:grid" />
         </div>
 
         {/* Right: title & simplified order box */}
         <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <div className="flex items-center gap-0.5">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-                ))}
-              </div>
-              <span className="text-xs font-bold text-white">{product.rating || 4.9}</span>
-              <span className="text-xs text-slate-400">({product.reviewCount || 128} verified reviews)</span>
-            </div>
             <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-4xl">{product.name}</h1>
             <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">{product.description}</p>
           </div>
@@ -787,7 +775,7 @@ export default function ProductDetail() {
 
       {/* Real Customer Displays (populated from admin Reference Images) */}
       {referenceImages.length > 0 && (
-        <section className={`${SECTION} space-y-6`}>
+        <section className={`${SECTION} space-y-4 sm:space-y-6`}>
           <div className="mx-auto max-w-2xl space-y-2 text-center">
             <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Real Customer Displays</span>
             <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
@@ -800,7 +788,7 @@ export default function ProductDetail() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4 lg:gap-5">
             {referenceImages.map((img, idx) => {
               const sizesText =
                 Array.isArray(img.recommendedSizes) && img.recommendedSizes.length > 0
@@ -810,13 +798,13 @@ export default function ProductDetail() {
               return (
                 <div
                   key={img._id || `${img.imageUrl}-${idx}`}
-                  className="group space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 transition-colors hover:border-purple-500/40 sm:p-4"
+                  className="group space-y-2 rounded-xl border border-slate-800/90 bg-slate-900/70 p-1.5 shadow-lg shadow-slate-950/40 transition-colors hover:border-purple-500/40 sm:rounded-2xl sm:p-2.5"
                 >
                   <button
                     type="button"
                     onClick={() => setGalleryPreviewIdx(idx)}
                     aria-label={`View ${img.title || `customer display ${idx + 1}`}`}
-                    className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500 sm:rounded-xl"
                   >
                     <img
                       src={getMediaUrl(img.imageUrl)}
@@ -825,18 +813,15 @@ export default function ProductDetail() {
                       className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                     {img.tag && (
-                      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-purple-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow backdrop-blur-sm">
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-purple-600/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow backdrop-blur-sm sm:left-2.5 sm:top-2.5 sm:px-2 sm:text-[10px]">
                         {img.tag}
                       </span>
                     )}
-                    <span className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-90 transition sm:opacity-0 sm:group-hover:opacity-100">
-                      <ZoomIn className="h-3.5 w-3.5" />
-                    </span>
                   </button>
                   {(img.title || sizesText) && (
-                    <div className="px-1">
-                      {img.title && <h3 className="text-sm font-bold text-white">{img.title}</h3>}
-                      {sizesText && <p className="mt-0.5 text-xs text-slate-400">{sizesText}</p>}
+                    <div className="px-0.5 pb-0.5 sm:px-1">
+                      {img.title && <h3 className="text-xs font-bold text-white sm:text-sm">{img.title}</h3>}
+                      {sizesText && <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">{sizesText}</p>}
                     </div>
                   )}
                 </div>
@@ -845,6 +830,12 @@ export default function ProductDetail() {
           </div>
         </section>
       )}
+
+      {/* Mobile Specifications & Materials and Trust Badges (placed below Real Customer Displays) */}
+      <section className={`${SECTION} space-y-4 lg:hidden`}>
+        <SpecificationsPanel specifications={product.specifications} />
+        <TrustBadges />
+      </section>
 
       {/* Lightbox Modal for Real Customer Displays */}
       {galleryPreviewIdx !== null && referenceImages[galleryPreviewIdx] && (
@@ -938,89 +929,27 @@ export default function ProductDetail() {
         </div>
       )}
 
-      {/* Reviews */}
-      <section className={`${SECTION} space-y-6`}>
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
-          <div>
-            <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-amber-400">
-              Customer Feedback
-            </span>
-            <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">Verified Customer Reviews</h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 self-start rounded-2xl border border-slate-800/90 bg-slate-900/70 px-4 py-2">
-            <div className="flex">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
-              ))}
-            </div>
-            <span className="text-sm font-black text-white">{product.rating || 4.9} out of 5</span>
-            <span className="text-xs text-slate-400">({reviews.length} verified)</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3.5 sm:gap-6 md:grid-cols-2">
-          {reviews.map((rev, idx) => (
-            <div
-              key={rev.id || idx}
-              className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 shadow-lg shadow-slate-950/40 sm:p-5"
-            >
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-white">{rev.author}</span>
-                    {rev.verified && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/80 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>Verified Buyer</span>
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-[11px] text-slate-400">{rev.date}</span>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {[...Array(rev.rating || 5)].map((_, i) => (
-                    <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-
-                {rev.sizePurchased && (
-                  <div className="text-[11px] font-medium text-purple-300">
-                    Purchased: <span className="font-semibold text-white">{rev.sizePurchased}</span>
-                    {rev.framePurchased && <span> • {rev.framePurchased}</span>}
-                  </div>
-                )}
-
-                <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">{rev.comment}</p>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-slate-800/80 pt-2.5 text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <ThumbsUp className="h-3 w-3" />
-                  <span>Helpful review</span>
-                </span>
-                <span>ColorLex Print Studio</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Genuine Customer Reviews */}
+      <ProductReviewsSection
+        product={product}
+        sectionClass={SECTION}
+      />
 
       {/* You may also like */}
       {suggestedProducts.length > 0 && (
         <section className={`${SECTION} space-y-6`}>
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-purple-400">
+          <div className="relative flex flex-col items-center gap-3 text-center">
+            <div className="mx-auto max-w-2xl space-y-1.5 md:px-24">
+              <span className="block text-xs font-bold uppercase tracking-wider text-purple-400">
                 More From ColorLex
               </span>
               <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">You May Also Like</h2>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+              <p className="text-xs text-slate-400 sm:text-sm">
                 Explore other premium print products curated for you.
               </p>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center justify-center gap-2 md:absolute md:bottom-0 md:right-0">
               <button
                 type="button"
                 onClick={() => suggestionsRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}

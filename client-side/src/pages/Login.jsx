@@ -19,12 +19,14 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const redirectTarget = location.state?.from || '/account';
+
   useEffect(() => {
     if (user) {
       if (isAdmin) navigate('/admin/dashboard', { replace: true });
-      else navigate('/account', { replace: true });
+      else navigate(redirectTarget, { replace: true });
     }
-  }, [user, isAdmin, navigate]);
+  }, [user, isAdmin, navigate, redirectTarget]);
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -35,8 +37,7 @@ export default function Login() {
       if (loggedUser && (loggedUser.role === 'super_admin' || loggedUser.role === 'staff')) {
         navigate('/admin/dashboard', { replace: true });
       } else {
-        const from = location.state?.from || '/account';
-        navigate(from, { replace: true });
+        navigate(redirectTarget, { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
@@ -51,7 +52,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await register(regName, regEmail, regPassword, regPhone);
-      navigate('/account', { replace: true });
+      navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {
