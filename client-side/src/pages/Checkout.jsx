@@ -201,7 +201,9 @@ export default function Checkout() {
         <div className="space-y-2.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 text-left text-xs">
           <div className="flex justify-between">
             <span className="text-slate-400">Total Amount</span>
-            <span className="font-bold text-emerald-400">₹{completedOrder.finalAmount?.toFixed(2)}</span>
+            <span className="font-bold text-emerald-400">
+              ₹{(completedOrder.totalAmount != null ? Math.max(0, Number(completedOrder.totalAmount || 0) - Number(completedOrder.discountAmount || 0) + Number(completedOrder.shippingAmount || 0)) : Number(completedOrder.finalAmount || 0)).toFixed(2)}
+            </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Payment Method</span>

@@ -5,6 +5,22 @@ import Product from '../models/Product.js';
 import { calculateProductPrice } from '../utils/priceCalculator.js';
 import { generateInvoiceHtml } from '../utils/invoiceGenerator.js';
 
+const computeOrderTotalWithoutGst = (order) =>
+  Math.max(
+    0,
+    Number(order?.totalAmount || 0) -
+      Number(order?.discountAmount || 0) +
+      Number(order?.shippingAmount || 0)
+  );
+
+const sanitizeOrderTotals = (order) => {
+  if (!order) return order;
+  const obj = typeof order.toObject === 'function' ? order.toObject() : { ...order };
+  obj.taxAmount = 0;
+  obj.finalAmount = computeOrderTotalWithoutGst(obj);
+  return obj;
+};
+
 export const createOrder = async (req, res) => {
   try {
     const { items, shippingAddress, paymentMethod, couponCode, guestInfo, deliveryType } = req.body;
@@ -125,7 +141,7 @@ export const getUserOrders = async (req, res) => {
     const orders = await Order.find({ customer: req.user._id })
       .populate('items.product', 'name images')
       .sort({ createdAt: -1 });
-    return res.json({ success: true, count: orders.length, data: orders });
+    return res.json({ success: true, count: orders.length, data: orders.map(sanitizeOrderTotals) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -148,7 +164,7 @@ export const getOrderById = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Unauthorized to view this order' });
     }
 
-    return res.json({ success: true, data: order });
+    return res.json({ success: true, data: sanitizeOrderTotals(order) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -175,7 +191,7 @@ export const getAllOrders = async (req, res) => {
       .populate('items.product', 'name images')
       .sort({ createdAt: -1 });
 
-    return res.json({ success: true, count: orders.length, data: orders });
+    return res.json({ success: true, count: orders.length, data: orders.map(sanitizeOrderTotals) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -293,7 +309,7 @@ export const trackOrder = async (req, res) => {
         totalAmount: order.totalAmount,
         discountAmount: order.discountAmount,
         shippingAmount: order.shippingAmount,
-        finalAmount: order.finalAmount,
+        finalAmount: computeOrderTotalWithoutGst(order),
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,
         trackingInfo: {

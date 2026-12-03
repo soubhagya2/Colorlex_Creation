@@ -92,7 +92,9 @@ export default function Account() {
                   <span className="text-xs text-slate-400 block">Placed on {new Date(ord.createdAt).toLocaleDateString()}</span>
                 </div>
                 <div className="flex items-center space-x-3">
-                  <span className="text-sm font-extrabold text-white">₹{ord.finalAmount?.toFixed(2)}</span>
+                  <span className="text-sm font-extrabold text-white">
+                    ₹{(ord.totalAmount != null ? Math.max(0, Number(ord.totalAmount || 0) - Number(ord.discountAmount || 0) + Number(ord.shippingAmount || 0)) : Number(ord.finalAmount || 0)).toFixed(2)}
+                  </span>
                   <button
                     onClick={() => window.open(`${API_BASE_URL}/orders/${ord._id}/invoice`, '_blank')}
                     className="p-2 text-slate-400 hover:text-white bg-slate-800 rounded-lg border border-slate-700 hover:border-slate-600 transition-colors"

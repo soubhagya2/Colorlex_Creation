@@ -126,7 +126,7 @@ export const generateInvoiceHtml = (order) => {
           </tr>
           <tr style="font-weight: bold; font-size: 18px; border-top: 1px solid #ccc; color: #7c3aed;">
             <td>Total Paid:</td>
-            <td style="text-align: right;">₹${order.finalAmount.toFixed(2)}</td>
+            <td style="text-align: right;">₹${Math.max(0, Number(order.totalAmount || 0) - Number(order.discountAmount || 0) + Number(order.shippingAmount || 0)).toFixed(2)}</td>
           </tr>
         </table>
       </div>

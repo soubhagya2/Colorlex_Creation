@@ -162,7 +162,7 @@ export default function AdminOrders() {
                     <div className="text-slate-500">{o.items?.length} item(s) total</div>
                   </td>
                   <td className="p-4 font-black text-white">
-                    ₹{o.finalAmount?.toFixed(2)}
+                    ₹{(o.totalAmount != null ? Math.max(0, Number(o.totalAmount || 0) - Number(o.discountAmount || 0) + Number(o.shippingAmount || 0)) : Number(o.finalAmount || 0)).toFixed(2)}
                     <span className="block text-[10px] uppercase font-bold text-emerald-400">{o.paymentStatus}</span>
                   </td>
                   <td className="p-4">
