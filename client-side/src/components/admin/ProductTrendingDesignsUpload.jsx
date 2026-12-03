@@ -7,7 +7,7 @@ import {
   Link2,
   Loader2,
   Cloud,
-  Flame,
+  Image as ImageIcon,
   Eye,
   EyeOff,
   ImagePlus,
@@ -36,7 +36,7 @@ const formatFilenameTitle = (filename = '') => {
 };
 
 /**
- * Full admin manager for per-product Trending Design reference images.
+ * Full admin manager for per-product Reference Images displayed in Real Customer Displays.
  * Supports multi-image Cloudinary uploads, URL paste, title/tag editing,
  * size-compatibility tagging, visibility toggle, reordering, and deletion.
  */
@@ -120,7 +120,7 @@ export default function ProductTrendingDesignsUpload({
     ]);
 
     const toastId = toast.loading(
-      `Uploading ${pending.length} trending design${pending.length > 1 ? 's' : ''} to Cloudinary...`
+      `Uploading ${pending.length} reference image${pending.length > 1 ? 's' : ''} to Cloudinary...`
     );
 
     let successCount = 0;
@@ -173,19 +173,19 @@ export default function ProductTrendingDesignsUpload({
 
     if (successCount > 0 && failCount === 0) {
       toast.success(
-        `${successCount} trending design${successCount > 1 ? 's' : ''} uploaded`,
+        `${successCount} reference image${successCount > 1 ? 's' : ''} uploaded`,
         {
           id: toastId,
-          description: 'Edit titles, tags, or matching sizes, then click Save Product Details.'
+          description: 'Edit titles, tags, or sizes, then click Save Product Details.'
         }
       );
     } else if (successCount > 0 && failCount > 0) {
       toast.warning(
-        `Uploaded ${successCount} trending design${successCount > 1 ? 's' : ''}, ${failCount} failed`,
+        `Uploaded ${successCount} reference image${successCount > 1 ? 's' : ''}, ${failCount} failed`,
         { id: toastId, description: lastError }
       );
     } else {
-      toast.error('Trending design upload failed', {
+      toast.error('Reference image upload failed', {
         id: toastId,
         description: lastError || 'Please verify Cloudinary settings and try again.'
       });
@@ -213,7 +213,7 @@ export default function ProductTrendingDesignsUpload({
     }
 
     if (designs.some((d) => d.imageUrl === trimmed)) {
-      toast.info('This trending design image is already added');
+      toast.info('This reference image is already added');
       setUrlInput('');
       return;
     }
@@ -233,7 +233,7 @@ export default function ProductTrendingDesignsUpload({
       ];
     });
     setUrlInput('');
-    toast.success('Trending design URL added');
+    toast.success('Reference image URL added');
   };
 
   const updateDesign = (idx, patch) => {
@@ -285,8 +285,8 @@ export default function ProductTrendingDesignsUpload({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <label className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-400">
-            <Flame className="w-3.5 h-3.5" />
-            <span>Trending Reference Designs ({designs.length})</span>
+            <ImageIcon className="w-3.5 h-3.5" />
+            <span>Reference Images ({designs.length})</span>
             {designs.length > 0 && (
               <span className="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold normal-case text-emerald-300">
                 {visibleCount} visible
@@ -294,7 +294,7 @@ export default function ProductTrendingDesignsUpload({
             )}
           </label>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Optional trending design images shown on the customization page so shoppers can pick a reference style when choosing sizes. If none are uploaded, nothing is shown.
+            Optional reference images shown in the Real Customer Displays gallery on the product page. If none are uploaded, Real Customer Displays is hidden.
           </p>
         </div>
 
@@ -315,7 +315,7 @@ export default function ProductTrendingDesignsUpload({
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors"
           >
             <ImagePlus className="w-3.5 h-3.5" />
-            <span>Upload Designs</span>
+            <span>Upload Images</span>
           </button>
         </div>
       </div>
@@ -370,11 +370,11 @@ export default function ProductTrendingDesignsUpload({
             )}
           </div>
           <div className="text-xs">
-            <span className="font-bold text-amber-300">Click to upload trending designs</span>{' '}
+            <span className="font-bold text-amber-300">Click to upload reference images</span>{' '}
             <span className="text-slate-400">or drag &amp; drop multiple images</span>
           </div>
           <p className="text-[10px] text-slate-500">
-            Uploads to Cloudinary • Leave empty if this product should not display a Trending Designs section
+            Uploads to Cloudinary • Leave empty to hide the Real Customer Displays section on this product
           </p>
         </div>
       </div>
@@ -405,7 +405,7 @@ export default function ProductTrendingDesignsUpload({
         </div>
       )}
 
-      {/* Existing Trending Design Controls */}
+      {/* Existing Reference Image Controls */}
       {designs.length > 0 && (
         <div className="space-y-3">
           {designs.map((design, idx) => {
@@ -427,7 +427,7 @@ export default function ProductTrendingDesignsUpload({
                   <div className="relative w-full sm:w-28 aspect-[4/3] sm:aspect-square shrink-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
                     <img
                       src={getMediaUrl(design.imageUrl)}
-                      alt={design.title || `Trending design ${idx + 1}`}
+                      alt={design.title || `Reference image ${idx + 1}`}
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute top-1.5 left-1.5 rounded bg-slate-950/85 border border-slate-700/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-200">
@@ -483,7 +483,7 @@ export default function ProductTrendingDesignsUpload({
                         <button
                           type="button"
                           onClick={() => removeDesign(idx)}
-                          title="Remove trending design"
+                          title="Remove reference image"
                           className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-rose-400 hover:bg-rose-500/15"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -496,14 +496,14 @@ export default function ProductTrendingDesignsUpload({
                         type="text"
                         value={design.title || ''}
                         onChange={(e) => updateDesign(idx, { title: e.target.value })}
-                        placeholder="Design Title (e.g. Royal Gold Collage)"
+                        placeholder="Image Title (e.g. Living Room Wall Grid)"
                         className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                       />
                       <input
                         type="text"
                         value={design.tag || ''}
                         onChange={(e) => updateDesign(idx, { tag: e.target.value })}
-                        placeholder="Badge Tag (e.g. Trending, Wedding, Minimal)"
+                        placeholder="Badge Tag (e.g. Wall Grid, Desktop, Gift)"
                         className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
                       />
                     </div>
@@ -568,7 +568,7 @@ export default function ProductTrendingDesignsUpload({
                 handleAddUrl();
               }
             }}
-            placeholder="Or paste a trending design image URL (https://...)"
+            placeholder="Or paste a reference image URL (https://...)"
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
           />
         </div>

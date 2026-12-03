@@ -13,6 +13,7 @@ export default function AdminProducts() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingTrending, setUploadingTrending] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -85,6 +86,7 @@ export default function AdminProducts() {
   }, []);
 
   const openAddModal = () => {
+    setSaveError('');
     setUploadingImages(false);
     setUploadingTrending(false);
     setEditingProduct(null);
@@ -111,6 +113,7 @@ export default function AdminProducts() {
   };
 
   const openEditModal = (product) => {
+    setSaveError('');
     setUploadingImages(false);
     setUploadingTrending(false);
     setEditingProduct(product);
@@ -168,6 +171,7 @@ export default function AdminProducts() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaveError('');
 
     if (uploadingImages || uploadingTrending) {
       toast.info('Image upload in progress', {
@@ -177,11 +181,22 @@ export default function AdminProducts() {
     }
 
     if (!formData.category) {
+      const msg = 'Please select a product category before saving.';
+      setSaveError(msg);
       toast.error('Category required', {
-        description: 'Please select a product category before saving.'
+        description: msg
       });
       return;
     }
+
+    const cleanVariantList = (list) =>
+      (Array.isArray(list) ? list : [])
+        .map((item) => ({
+          ...item,
+          name: String(item?.name || '').trim(),
+          priceModifier: Number.isFinite(Number(item?.priceModifier)) ? Number(item.priceModifier) : 0
+        }))
+        .filter((item) => item.name.length > 0);
 
     setSaving(true);
     const isEditing = Boolean(editingProduct);
@@ -191,7 +206,31 @@ export default function AdminProducts() {
 
     const payload = {
       ...formData,
+      name: String(formData.name || '').trim(),
+      description: String(formData.description || '').trim(),
+      basePrice: Number.isFinite(Number(formData.basePrice)) ? Number(formData.basePrice) : 0,
       images: (formData.images || []).map((img) => img.trim()).filter(Boolean),
+      variants: {
+        sizes: cleanVariantList(formData.variants?.sizes),
+        materials: cleanVariantList(formData.variants?.materials),
+        finishes: cleanVariantList(formData.variants?.finishes)
+      },
+      bulkPricing: (Array.isArray(formData.bulkPricing) ? formData.bulkPricing : [])
+        .filter((t) => Number.isFinite(Number(t?.minQty)) && Number(t.minQty) > 0)
+        .map((t) => ({
+          ...(t._id ? { _id: t._id } : {}),
+          minQty: Number(t.minQty),
+          pricePerUnit: Number.isFinite(Number(t.pricePerUnit)) ? Number(t.pricePerUnit) : 0,
+          discountPercentage: Number.isFinite(Number(t.discountPercentage))
+            ? Number(t.discountPercentage)
+            : 0
+        })),
+      turnaroundOptions: cleanVariantList(formData.turnaroundOptions).map((t) => ({
+        ...(t._id ? { _id: t._id } : {}),
+        name: t.name,
+        extraFee: Number.isFinite(Number(t.extraFee)) ? Number(t.extraFee) : 0,
+        estimatedDays: String(t.estimatedDays || '2-3 Business Days').trim()
+      })),
       trendingDesigns: (formData.trendingDesigns || [])
         .filter((d) => d && d.imageUrl && d.imageUrl.trim())
         .map((d, idx) => ({
@@ -221,29 +260,33 @@ export default function AdminProducts() {
         : 0;
       if (payload.trendingDesigns.length > 0 && savedTrendingCount === 0) {
         throw new Error(
-          'Connected backend did not persist Trending Reference Designs. Update/restart the backend server and try again.'
+          'Connected backend did not persist Reference Images. Update/restart the backend server and try again.'
         );
       }
 
       const refNote =
         payload.trendingDesigns.length > 0
-          ? ` and ${payload.trendingDesigns.length} reference design${payload.trendingDesigns.length === 1 ? '' : 's'}`
+          ? ` and ${payload.trendingDesigns.length} reference image${payload.trendingDesigns.length === 1 ? '' : 's'}`
           : '';
 
       toast.success(
         isEditing ? 'Product updated successfully' : 'Product created successfully',
         {
           id: toastId,
-          description: `"${formData.name}" has been saved with ${payload.images.length} image${payload.images.length === 1 ? '' : 's'}${refNote}.`
+          description: `"${payload.name}" has been saved with ${payload.images.length} image${payload.images.length === 1 ? '' : 's'}${refNote}.`
         }
       );
 
       setShowModal(false);
       fetchData();
     } catch (err) {
+      console.error('Failed to save product:', err);
+      const errMsg = err?.message || 'Please check your input and try again.';
+      setSaveError(errMsg);
       toast.error(isEditing ? 'Failed to update product' : 'Failed to create product', {
         id: toastId,
-        description: err.message || 'Please check your input and try again.'
+        duration: 8000,
+        description: errMsg
       });
     } finally {
       setSaving(false);
@@ -413,7 +456,7 @@ export default function AdminProducts() {
                         )}
                         {(p.trendingDesigns?.length || 0) > 0 && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                            {p.trendingDesigns.filter((d) => d.isActive !== false).length} Trending
+                            {p.trendingDesigns.filter((d) => d.isActive !== false).length} Ref Images
                           </span>
                         )}
                       </div>
@@ -532,7 +575,7 @@ export default function AdminProducts() {
                 />
               </div>
 
-              {/* Trending Reference Design Images Manager */}
+              {/* Reference Images Manager (shown in Real Customer Displays) */}
               <div className="border-t border-slate-800 pt-4">
                 <ProductTrendingDesignsUpload
                   designs={formData.trendingDesigns}
@@ -685,6 +728,16 @@ export default function AdminProducts() {
                   ))}
                 </div>
               </div>
+
+              {saveError && (
+                <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <span className="font-bold text-rose-300 block">Could not save product</span>
+                    <span className="text-rose-200/90 break-words">{saveError}</span>
+                  </div>
+                </div>
+              )}
 
               <div className="border-t border-slate-800 pt-6 flex justify-end space-x-3">
                 <button

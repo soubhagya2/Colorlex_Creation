@@ -211,6 +211,12 @@ export const updateProduct = async (req, res) => {
     if (!updates.sku || !String(updates.sku).trim()) {
       delete updates.sku;
     }
+    if (updates.category && typeof updates.category === 'object' && updates.category._id) {
+      updates.category = updates.category._id;
+    }
+    if (updates.basePrice !== undefined) {
+      updates.basePrice = Number.isFinite(Number(updates.basePrice)) ? Number(updates.basePrice) : 0;
+    }
     if (updates.images !== undefined) {
       updates.images = sanitizeImages(updates.images);
     }

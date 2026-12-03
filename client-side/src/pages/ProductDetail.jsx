@@ -2,12 +2,11 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Sparkles, Upload, ShoppingBag, Layers, Star, CheckCircle2, ShieldCheck, Truck,
-  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronLeft, ChevronRight, Zap, Minus, Plus, Check
+  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronLeft, ChevronRight, Zap, Minus, Plus, Check,
+  ZoomIn, X
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
-import TrendingDesignsSection from '../components/TrendingDesignsSection';
 
 /* Same shared horizontal margin as Home and Footer. */
 const SECTION = 'mx-3 sm:mx-6 lg:mx-8';
@@ -92,12 +91,6 @@ const PHOTO_FRAME_SEED = {
   ]
 };
 
-const GALLERY = [
-  { src: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80', alt: 'Teak Desktop Frame', title: 'Desktop & Tabletop (5" x 7" & 6" x 8")', text: 'Dual-angle kickstand for office tables and bedside stands.' },
-  { src: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=600&q=80', alt: 'Living Room Wall Gallery', title: 'Living Room Wall Grid (8" x 10" & 10" x 12")', text: 'Symmetrical wall collage with seamless hanging hooks.' },
-  { src: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=600&q=80', alt: 'Large Statement Frame', title: 'Statement Artwork (12" x 16")', text: 'Centerpiece framing with anti-glare acrylic protection.' }
-];
-
 export default function ProductDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -120,7 +113,7 @@ export default function ProductDetail() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [customInstructions, setCustomInstructions] = useState('');
-  const [selectedTrendingDesign, setSelectedTrendingDesign] = useState(null);
+  const [galleryPreviewIdx, setGalleryPreviewIdx] = useState(null);
   const [addedToCart, setAddedToCart] = useState(false);
 
   const [priceCalculation, setPriceCalculation] = useState(null);
@@ -135,7 +128,7 @@ export default function ProductDetail() {
     setSelectedTurnaround(prod.turnaroundOptions?.[0]?.name || '');
     setQuantity(1);
     setActiveImageIdx(0);
-    setSelectedTrendingDesign(null);
+    setGalleryPreviewIdx(null);
     setAddedToCart(false);
   };
 
@@ -267,25 +260,31 @@ export default function ProductDetail() {
     });
   };
 
-  const activeTrendingDesigns = useMemo(() => {
+  const referenceImages = useMemo(() => {
     const list = Array.isArray(product?.trendingDesigns) ? product.trendingDesigns : [];
     return list
       .filter((d) => d && d.isActive !== false && typeof d.imageUrl === 'string' && d.imageUrl.trim())
       .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }, [product]);
 
-  const handleSelectTrendingDesign = (design) => {
-    if (!design) {
-      setSelectedTrendingDesign(null);
-      toast.info('Reference trending design removed');
-      return;
-    }
-
-    setSelectedTrendingDesign(design);
-    toast.success('Reference trending design attached', {
-      description: `${design.title || 'Trending design'}${selectedSize ? ` for ${selectedSize}` : ''}.`
-    });
-  };
+  useEffect(() => {
+    if (galleryPreviewIdx === null || referenceImages.length === 0) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setGalleryPreviewIdx(null);
+      } else if (e.key === 'ArrowLeft') {
+        setGalleryPreviewIdx((idx) =>
+          idx === null ? null : (idx - 1 + referenceImages.length) % referenceImages.length
+        );
+      } else if (e.key === 'ArrowRight') {
+        setGalleryPreviewIdx((idx) =>
+          idx === null ? null : (idx + 1) % referenceImages.length
+        );
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [galleryPreviewIdx, referenceImages.length]);
 
   const buildOrderItem = () => ({
     product: product._id,
@@ -298,15 +297,7 @@ export default function ProductDetail() {
       finish: selectedFinish,
       turnaround: selectedTurnaround,
       artworkMode: artworkOption,
-      instructions: customInstructions.trim(),
-      referenceDesign: selectedTrendingDesign
-        ? {
-            id: selectedTrendingDesign._id || '',
-            title: selectedTrendingDesign.title || 'Trending Design Reference',
-            imageUrl: selectedTrendingDesign.imageUrl,
-            tag: selectedTrendingDesign.tag || ''
-          }
-        : null
+      instructions: customInstructions.trim()
     },
     quantity,
     unitPrice: priceCalculation.finalUnitPrice,
@@ -327,9 +318,6 @@ export default function ProductDetail() {
 
   const handleWhatsAppDesignOrder = () => {
     const phone = '917735249873';
-    const refLine = selectedTrendingDesign
-      ? `\n• Reference Design: ${selectedTrendingDesign.title || 'Trending Design'} (${getMediaUrl(selectedTrendingDesign.imageUrl)})`
-      : '';
     const noteLine = customInstructions.trim() ? `\n• Note: ${customInstructions.trim()}` : '';
     const message = encodeURIComponent(
       `👋 Hello ColorLex Creation!\n\nI want to order: *${product.name}*\n` +
@@ -338,7 +326,6 @@ export default function ProductDetail() {
         (selectedFinish ? `• Finish: ${selectedFinish}\n` : '') +
         `• Quantity: ${quantity} Unit(s)\n` +
         `• Estimated Price: ₹${priceCalculation?.totalPrice || product.basePrice}` +
-        refLine +
         noteLine +
         `\n\nPlease help me complete this order!`
     );
@@ -742,13 +729,6 @@ export default function ProductDetail() {
                 </div>
               )}
 
-              <TrendingDesignsSection
-                designs={activeTrendingDesigns}
-                selectedSize={selectedSize}
-                selectedDesign={selectedTrendingDesign}
-                onSelectDesign={handleSelectTrendingDesign}
-              />
-
               <input
                 type="text"
                 value={customInstructions}
@@ -805,38 +785,157 @@ export default function ProductDetail() {
         </div>
       </section>
 
-      {/* Customer gallery (shown for photo frame / photo printing products) */}
-      {isPhotoFrame && (
+      {/* Real Customer Displays (populated from admin Reference Images) */}
+      {referenceImages.length > 0 && (
         <section className={`${SECTION} space-y-6`}>
           <div className="mx-auto max-w-2xl space-y-2 text-center">
             <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Real Customer Displays</span>
             <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-              How People Style Their ColorLex Frames
+              {isPhotoFrame ? 'How People Style Their ColorLex Frames' : `How People Style Their ${product.name}`}
             </h2>
             <p className="text-xs text-slate-300 sm:text-sm">
-              From modern gallery walls to desktop keepsakes, see real customer layouts across different sizes.
+              {isPhotoFrame
+                ? 'From modern gallery walls to desktop keepsakes, see real customer layouts across different sizes.'
+                : 'Explore real customer displays and reference layouts across different sizes and finishes.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-6">
-            {GALLERY.map((g) => (
-              <div key={g.alt} className="space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 sm:p-4">
-                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gray-300">
-                  <img
-                    src={g.src}
-                    alt={g.alt}
-                    loading="lazy"
-                    className="h-full w-full object-contain"
-                  />
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
+            {referenceImages.map((img, idx) => {
+              const sizesText =
+                Array.isArray(img.recommendedSizes) && img.recommendedSizes.length > 0
+                  ? `Sizes: ${img.recommendedSizes.join(', ')}`
+                  : '';
+
+              return (
+                <div
+                  key={img._id || `${img.imageUrl}-${idx}`}
+                  className="group space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 transition-colors hover:border-purple-500/40 sm:p-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setGalleryPreviewIdx(idx)}
+                    aria-label={`View ${img.title || `customer display ${idx + 1}`}`}
+                    className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl bg-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  >
+                    <img
+                      src={getMediaUrl(img.imageUrl)}
+                      alt={img.title || `${product.name} customer display ${idx + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    {img.tag && (
+                      <span className="pointer-events-none absolute left-2.5 top-2.5 rounded-md bg-purple-600/90 px-2 py-0.5 text-[10px] font-bold text-white shadow backdrop-blur-sm">
+                        {img.tag}
+                      </span>
+                    )}
+                    <span className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950/75 text-white opacity-90 transition sm:opacity-0 sm:group-hover:opacity-100">
+                      <ZoomIn className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                  {(img.title || sizesText) && (
+                    <div className="px-1">
+                      {img.title && <h3 className="text-sm font-bold text-white">{img.title}</h3>}
+                      {sizesText && <p className="mt-0.5 text-xs text-slate-400">{sizesText}</p>}
+                    </div>
+                  )}
                 </div>
-                <div className="px-1">
-                  <h3 className="text-sm font-bold text-white">{g.title}</h3>
-                  <p className="mt-0.5 text-xs text-slate-400">{g.text}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
+      )}
+
+      {/* Lightbox Modal for Real Customer Displays */}
+      {galleryPreviewIdx !== null && referenceImages[galleryPreviewIdx] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setGalleryPreviewIdx(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-3 backdrop-blur-md sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h3 className="truncate text-sm font-bold text-white sm:text-base">
+                    {referenceImages[galleryPreviewIdx].title || `Customer Display #${galleryPreviewIdx + 1}`}
+                  </h3>
+                  {referenceImages[galleryPreviewIdx].tag && (
+                    <span className="rounded-md border border-purple-500/30 bg-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-300">
+                      {referenceImages[galleryPreviewIdx].tag}
+                    </span>
+                  )}
+                </div>
+                {referenceImages[galleryPreviewIdx].recommendedSizes?.length > 0 && (
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Sizes: {referenceImages[galleryPreviewIdx].recommendedSizes.join(', ')}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setGalleryPreviewIdx(null)}
+                aria-label="Close preview"
+                className="rounded-xl p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="relative flex items-center justify-center bg-gray-300 p-3 sm:p-5">
+              <img
+                src={getMediaUrl(referenceImages[galleryPreviewIdx].imageUrl)}
+                alt={referenceImages[galleryPreviewIdx].title || `Customer display ${galleryPreviewIdx + 1}`}
+                className="max-h-[68vh] w-auto rounded-xl object-contain"
+              />
+
+              {referenceImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous display image"
+                    onClick={() =>
+                      setGalleryPreviewIdx(
+                        (galleryPreviewIdx - 1 + referenceImages.length) % referenceImages.length
+                      )
+                    }
+                    className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-900/90 text-white shadow-lg transition hover:border-purple-500 hover:bg-purple-600"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next display image"
+                    onClick={() =>
+                      setGalleryPreviewIdx((galleryPreviewIdx + 1) % referenceImages.length)
+                    }
+                    className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700 bg-slate-900/90 text-white shadow-lg transition hover:border-purple-500 hover:bg-purple-600"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-800 px-4 py-3 text-xs text-slate-400 sm:px-6">
+              <span>
+                {galleryPreviewIdx + 1} of {referenceImages.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setGalleryPreviewIdx(null)}
+                className="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-1.5 font-semibold text-slate-200 transition hover:bg-slate-700 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Reviews */}
