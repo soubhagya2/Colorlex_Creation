@@ -113,7 +113,7 @@ const serializeReview = (reviewDoc, currentUserId = null) => {
     updatedAt: reviewDoc.updatedAt,
     customer: {
       _id: customerId,
-      name: customerObj?.name || 'Verified Customer',
+      name: customerObj?.name || reviewDoc.customerName || 'Verified Customer',
       avatar: customerObj?.avatar || ''
     },
     isOwner
@@ -408,6 +408,7 @@ export const getAdminReviews = async (req, res) => {
 
       filter.$or = [
         { comment: regex },
+        { customerName: regex },
         { customer: { $in: matchedCustomers.map((c) => c._id) } },
         { product: { $in: matchedProducts.map((p) => p._id) } }
       ];
@@ -493,6 +494,77 @@ export const adminDeleteReview = async (req, res) => {
       success: true,
       message: 'Review removed and product rating updated.',
       data: { deletedId: reviewId }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const adminCreateReview = async (req, res) => {
+  try {
+    const productIdentifier = req.body.productId || req.body.product;
+    const product = await findProductByIdentifier(productIdentifier);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Please select a valid product.' });
+    }
+
+    const customerName = String(req.body.customerName || '').trim();
+    if (!customerName) {
+      return res.status(400).json({ success: false, message: 'Customer name is required.' });
+    }
+    if (customerName.length > 100) {
+      return res.status(400).json({ success: false, message: 'Customer name must be 100 characters or fewer.' });
+    }
+
+    const validation = validateReviewInput(req.body);
+    if (validation.error) {
+      return res.status(400).json({ success: false, message: validation.error });
+    }
+
+    const rawVariant = req.body.purchasedVariant || {};
+    const purchasedVariant = {
+      size: String(rawVariant.size || '').trim(),
+      material: String(rawVariant.material || '').trim(),
+      finish: String(rawVariant.finish || '').trim()
+    };
+
+    const verifiedPurchase =
+      req.body.verifiedPurchase === undefined ? true : Boolean(req.body.verifiedPurchase);
+
+    const payload = {
+      product: product._id,
+      customer: null,
+      customerName,
+      order: null,
+      rating: validation.rating,
+      comment: validation.comment,
+      verifiedPurchase,
+      purchasedVariant,
+      addedByAdmin: true
+    };
+
+    let created;
+    try {
+      created = await Review.create(payload);
+    } catch (createErr) {
+      if (createErr?.code === 11000) {
+        await Review.syncIndexes();
+        created = await Review.create(payload);
+      } else {
+        throw createErr;
+      }
+    }
+
+    await created.populate('product', 'name slug baseImage');
+    const summary = await syncProductRatingStats(product._id);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Customer review added successfully.',
+      data: {
+        review: created,
+        summary
+      }
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

@@ -11,12 +11,18 @@ const reviewSchema = new mongoose.Schema(
     customer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true
+      default: null
+    },
+    customerName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: ''
     },
     order: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Order',
-      required: true
+      default: null
     },
     rating: {
       type: Number,
@@ -36,8 +42,11 @@ const reviewSchema = new mongoose.Schema(
     },
     verifiedPurchase: {
       type: Boolean,
-      default: true,
-      immutable: true
+      default: true
+    },
+    addedByAdmin: {
+      type: Boolean,
+      default: false
     },
     purchasedVariant: {
       size: { type: String, default: '' },
@@ -56,8 +65,14 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Prevent duplicate reviews by the same customer for the same product
-reviewSchema.index({ product: 1, customer: 1 }, { unique: true });
+// Prevent duplicate reviews by the same registered customer for the same product
+reviewSchema.index(
+  { product: 1, customer: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { customer: { $type: 'objectId' } }
+  }
+);
 reviewSchema.index({ product: 1, createdAt: -1 });
 reviewSchema.index({ product: 1, rating: 1 });
 

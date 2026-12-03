@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, FileText, Truck, X, ExternalLink } from 'lucide-react';
+import { Search, Eye, FileText, Truck, X, ExternalLink, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../../services/api';
 
@@ -12,6 +12,8 @@ export default function AdminOrders() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showTrackingModal, setShowTrackingModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [trackingForm, setTrackingForm] = useState({ carrier: 'BlueDart Express', trackingNumber: '', estimatedDelivery: '2-3 Days' });
 
   const fetchOrders = async () => {
@@ -73,6 +75,26 @@ export default function AdminOrders() {
 
   const openInvoice = (orderId) => {
     window.open(`${API_BASE_URL}/orders/${orderId}/invoice`, '_blank');
+  };
+
+  const confirmDeleteOrder = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const toastId = toast.loading(`Deleting order ${deleteTarget.orderNumber}...`);
+    try {
+      await apiFetch(`/orders/${deleteTarget._id}`, { method: 'DELETE' });
+      toast.success(`Order ${deleteTarget.orderNumber} deleted`, { id: toastId });
+      if (selectedOrder?._id === deleteTarget._id) {
+        setSelectedOrder(null);
+        setShowTrackingModal(false);
+      }
+      setDeleteTarget(null);
+      fetchOrders();
+    } catch (err) {
+      toast.error('Failed to delete order', { id: toastId, description: err.message });
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const filteredOrders = orders.filter(o =>
@@ -192,9 +214,19 @@ export default function AdminOrders() {
                       </button>
                       <button
                         onClick={() => handleOpenTrackingModal(o)}
+                        title="Dispatch & Tracking"
                         className="p-1.5 text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-colors"
                       >
                         <Truck className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(o)}
+                        title="Delete Order"
+                        aria-label={`Delete order ${o.orderNumber}`}
+                        className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
@@ -348,6 +380,45 @@ export default function AdminOrders() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Delete Order?</h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Are you sure you want to delete order{' '}
+                  <span className="font-semibold text-white">{deleteTarget.orderNumber}</span>? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteOrder}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{deleting ? 'Deleting...' : 'Delete Order'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -249,6 +249,29 @@ export const updateTrackingInfo = async (req, res) => {
   }
 };
 
+export const deleteOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid order ID' });
+    }
+
+    const order = await Order.findById(id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    await order.deleteOne();
+    return res.json({
+      success: true,
+      message: 'Order deleted successfully',
+      data: { deletedId: id }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const getOrderInvoice = async (req, res) => {
   try {
     const order = await Order.findById(req.params.id).populate('customer', 'name email phone');

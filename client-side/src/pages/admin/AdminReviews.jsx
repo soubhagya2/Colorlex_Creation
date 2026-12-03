@@ -8,7 +8,11 @@ import {
   ExternalLink,
   MessageSquare,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Plus,
+  X,
+  AlertTriangle,
+  Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, getMediaUrl } from '../../services/api';
@@ -54,7 +58,23 @@ export default function AdminReviews() {
   const [ratingFilter, setRatingFilter] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
-  const [deletingId, setDeletingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewForm, setReviewForm] = useState({
+    productId: '',
+    customerName: '',
+    rating: 5,
+    comment: '',
+    verifiedPurchase: true,
+    size: '',
+    material: '',
+    finish: ''
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -107,17 +127,16 @@ export default function AdminReviews() {
     fetchReviews();
   }, [fetchReviews]);
 
-  const handleDelete = async (reviewId) => {
-    if (!window.confirm('Delete this customer review? Product rating stats will be recalculated.')) {
-      return;
-    }
+  const confirmDeleteReview = async () => {
+    if (!deleteTarget) return;
 
-    setDeletingId(reviewId);
+    setDeleting(true);
     const toastId = toast.loading('Deleting review...');
     try {
-      const res = await apiFetch(`/reviews/admin/${reviewId}`, { method: 'DELETE' });
+      const res = await apiFetch(`/reviews/admin/${deleteTarget._id}`, { method: 'DELETE' });
       if (res?.success) {
         toast.success('Review deleted and rating updated', { id: toastId });
+        setDeleteTarget(null);
         if (reviews.length <= 1 && page > 1) {
           setPage((p) => p - 1);
         } else {
@@ -127,7 +146,78 @@ export default function AdminReviews() {
     } catch (err) {
       toast.error('Failed to delete review', { id: toastId, description: err.message });
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
+    }
+  };
+
+  const openAddModal = async () => {
+    setShowAddModal(true);
+    if (products.length === 0) {
+      setProductsLoading(true);
+      try {
+        const res = await apiFetch('/products?sort=name');
+        const list = res?.data || [];
+        setProducts(list);
+        if (list.length > 0 && !reviewForm.productId) {
+          setReviewForm((prev) => ({ ...prev, productId: list[0]._id }));
+        }
+      } catch (err) {
+        toast.error('Failed to load products', { description: err.message });
+      } finally {
+        setProductsLoading(false);
+      }
+    }
+  };
+
+  const handleCreateReview = async (e) => {
+    e.preventDefault();
+    if (!reviewForm.productId) {
+      toast.error('Please select a product');
+      return;
+    }
+    if (!reviewForm.customerName.trim()) {
+      toast.error('Customer name is required');
+      return;
+    }
+
+    setSubmittingReview(true);
+    const toastId = toast.loading('Adding customer review...');
+    try {
+      const res = await apiFetch('/reviews/admin', {
+        method: 'POST',
+        body: JSON.stringify({
+          productId: reviewForm.productId,
+          customerName: reviewForm.customerName.trim(),
+          rating: reviewForm.rating,
+          comment: reviewForm.comment.trim(),
+          verifiedPurchase: reviewForm.verifiedPurchase,
+          purchasedVariant: {
+            size: reviewForm.size.trim(),
+            material: reviewForm.material.trim(),
+            finish: reviewForm.finish.trim()
+          }
+        })
+      });
+      if (res?.success) {
+        toast.success('Customer review added!', { id: toastId });
+        setShowAddModal(false);
+        setReviewForm((prev) => ({
+          ...prev,
+          customerName: '',
+          rating: 5,
+          comment: '',
+          verifiedPurchase: true,
+          size: '',
+          material: '',
+          finish: ''
+        }));
+        setPage(1);
+        fetchReviews();
+      }
+    } catch (err) {
+      toast.error('Failed to add review', { id: toastId, description: err.message });
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -140,9 +230,17 @@ export default function AdminReviews() {
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Customer Reviews</h1>
           <p className="text-slate-400 text-sm mt-0.5">
-            Monitor verified buyer feedback, filter by rating, and moderate inappropriate reviews
+            Monitor verified buyer feedback, add customer reviews, and moderate existing reviews
           </p>
         </div>
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 transition-colors self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Review</span>
+        </button>
       </div>
 
       {/* KPI Strip */}
@@ -291,17 +389,24 @@ export default function AdminReviews() {
 
                       <td className="p-4 min-w-[170px]">
                         <p className="font-semibold text-white text-xs">
-                          {rev.customer?.name || 'Verified Customer'}
+                          {rev.customer?.name || rev.customerName || 'Verified Customer'}
                         </p>
                         {rev.customer?.email && (
                           <p className="text-[11px] text-slate-400 mt-0.5">{rev.customer.email}</p>
                         )}
-                        {rev.verifiedPurchase && (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/70 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Verified
-                          </span>
-                        )}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {rev.verifiedPurchase && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/70 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Verified
+                            </span>
+                          )}
+                          {rev.addedByAdmin && (
+                            <span className="inline-flex items-center rounded-full border border-purple-500/30 bg-purple-950/60 px-2 py-0.5 text-[10px] font-bold text-purple-300">
+                              Admin Added
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="p-4 min-w-[260px] max-w-md">
@@ -349,12 +454,11 @@ export default function AdminReviews() {
                       <td className="p-4 text-right whitespace-nowrap">
                         <button
                           type="button"
-                          disabled={deletingId === rev._id}
-                          onClick={() => handleDelete(rev._id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-800/70 text-xs font-semibold transition disabled:opacity-50"
+                          onClick={() => setDeleteTarget(rev)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-800/70 text-xs font-semibold transition"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>{deletingId === rev._id ? 'Deleting...' : 'Delete'}</span>
+                          <span>Delete</span>
                         </button>
                       </td>
                     </tr>
@@ -391,6 +495,222 @@ export default function AdminReviews() {
               <span>Next</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Add Customer Review Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white">Add Customer Review</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Publish a customer review for any product and update its rating stats.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateReview} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Product *</label>
+                <select
+                  required
+                  disabled={productsLoading}
+                  value={reviewForm.productId}
+                  onChange={(e) => setReviewForm({ ...reviewForm, productId: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-purple-500"
+                >
+                  {productsLoading ? (
+                    <option value="">Loading products...</option>
+                  ) : products.length === 0 ? (
+                    <option value="">No products available</option>
+                  ) : (
+                    products.map((p) => (
+                      <option key={p._id} value={p._id}>
+                        {p.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Customer Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  value={reviewForm.customerName}
+                  onChange={(e) => setReviewForm({ ...reviewForm, customerName: e.target.value })}
+                  placeholder="e.g. Aarav Mehta"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Star Rating *
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewForm({ ...reviewForm, rating: star })}
+                      className="p-1 rounded-lg hover:bg-slate-800 transition-colors"
+                      aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                    >
+                      <Star
+                        className={`w-6 h-6 ${
+                          star <= reviewForm.rating
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-700'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="ml-2 text-xs font-bold text-slate-300">
+                    {reviewForm.rating} / 5
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Review Feedback
+                </label>
+                <textarea
+                  rows={3}
+                  maxLength={1500}
+                  value={reviewForm.comment}
+                  onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                  placeholder="Write the customer's feedback about print quality, finish, delivery..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Size (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewForm.size}
+                    onChange={(e) => setReviewForm({ ...reviewForm, size: e.target.value })}
+                    placeholder="e.g. 12x18 in"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Material (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewForm.material}
+                    onChange={(e) => setReviewForm({ ...reviewForm, material: e.target.value })}
+                    placeholder="e.g. Acrylic"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                    Finish (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={reviewForm.finish}
+                    onChange={(e) => setReviewForm({ ...reviewForm, finish: e.target.value })}
+                    placeholder="e.g. Matte"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  checked={reviewForm.verifiedPurchase}
+                  onChange={(e) =>
+                    setReviewForm({ ...reviewForm, verifiedPurchase: e.target.checked })
+                  }
+                  className="rounded border-slate-700 bg-slate-950 text-purple-600 focus:ring-purple-500"
+                />
+                <span>Mark as Verified Purchase</span>
+              </label>
+
+              <div className="pt-3 border-t border-slate-800 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingReview || productsLoading}
+                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-lg shadow-purple-600/30 disabled:opacity-50"
+                >
+                  {submittingReview ? 'Saving...' : 'Publish Review'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Delete Review?</h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Are you sure you want to delete this review by{' '}
+                  <span className="font-semibold text-white">
+                    {deleteTarget.customer?.name || deleteTarget.customerName || 'Verified Customer'}
+                  </span>
+                  ? Product rating stats will be recalculated.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDeleteReview}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{deleting ? 'Deleting...' : 'Delete Review'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -7,7 +7,8 @@ import {
   updateOrderStatus,
   updateTrackingInfo,
   getOrderInvoice,
-  trackOrder
+  trackOrder,
+  deleteOrder
 } from '../controllers/orderController.js';
 import { protect, optionalProtect, staffOrAdmin } from '../middleware/auth.js';
 
@@ -21,5 +22,6 @@ router.get('/:id', getOrderById);
 router.get('/:id/invoice', getOrderInvoice);
 router.put('/:id/status', protect, staffOrAdmin, updateOrderStatus);
 router.put('/:id/tracking', protect, staffOrAdmin, updateTrackingInfo);
+router.delete('/:id', protect, staffOrAdmin, deleteOrder);
 
 export default router;
