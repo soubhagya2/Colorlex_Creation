@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, Send, CheckCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '../services/api';
 
 /* Same shared horizontal margin as Home, Services and ProductDetail. */
@@ -35,9 +36,12 @@ export default function CustomDesignRequest() {
       if (res.success) {
         setRequestNum(res.data.requestNumber);
         setSubmitted(true);
+        toast.success('Design request submitted', {
+          description: `Request ${res.data.requestNumber} logged into prepress queue.`
+        });
       }
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to submit design request', { description: err.message });
     } finally {
       setSubmitting(false);
     }

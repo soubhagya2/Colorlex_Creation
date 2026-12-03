@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, ArrowLeft } from 'lucide-react';
-import { apiFetch } from '../services/api';
+import { toast } from 'sonner';
+import { apiFetch, getMediaUrl } from '../services/api';
 
 export default function ProofApproval() {
   const { requestId } = useParams();
@@ -43,9 +44,14 @@ export default function ProofApproval() {
 
       if (res.success) {
         setActionDone(true);
+        toast.success(
+          actionType === 'approve'
+            ? 'Proof approved and sent to print!'
+            : 'Revision request submitted!'
+        );
       }
     } catch (err) {
-      alert(err.message);
+      toast.error('Action failed', { description: err.message });
     } finally {
       setSubmitting(false);
     }
@@ -86,7 +92,7 @@ export default function ProofApproval() {
           <div className="space-y-4">
             <div className="rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 p-2 text-center">
               <img
-                src={latestProof.proofUrl}
+                src={getMediaUrl(latestProof.proofUrl)}
                 alt="Digital Proof Preview"
                 className="w-full max-h-[500px] object-contain rounded-xl mx-auto"
               />

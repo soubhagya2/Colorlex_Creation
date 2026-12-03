@@ -1,14 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Search, Edit3, Trash2, X } from 'lucide-react';
-import { apiFetch } from '../../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plus, Search, Edit3, Trash2, X, Loader2, AlertTriangle } from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch, getMediaUrl } from '../../services/api';
+import ProductImageGalleryUpload from '../../components/admin/ProductImageGalleryUpload';
+import ProductTrendingDesignsUpload from '../../components/admin/ProductTrendingDesignsUpload';
+
+const FALLBACK_THUMB =
+  'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=150&q=80';
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadingTrending, setUploadingTrending] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -19,7 +30,8 @@ export default function AdminProducts() {
     basePrice: 100,
     isFeatured: false,
     isBestSeller: false,
-    images: ['https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'],
+    images: [],
+    trendingDesigns: [],
     variants: {
       sizes: [{ name: 'Standard 3.5" x 2.0"', priceModifier: 0 }],
       materials: [{ name: '14pt Gloss Cover', priceModifier: 0 }],
@@ -45,7 +57,9 @@ export default function AdminProducts() {
       if (prodRes.success) setProducts(prodRes.data);
       if (catRes.success) setCategories(catRes.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load catalog', {
+        description: err.message || 'Could not fetch products and categories.'
+      });
     } finally {
       setLoading(false);
     }
@@ -55,7 +69,24 @@ export default function AdminProducts() {
     fetchData();
   }, []);
 
+  const handleImagesChange = useCallback((updater) => {
+    setFormData((prev) => ({
+      ...prev,
+      images: typeof updater === 'function' ? updater(prev.images || []) : updater
+    }));
+  }, []);
+
+  const handleTrendingDesignsChange = useCallback((updater) => {
+    setFormData((prev) => ({
+      ...prev,
+      trendingDesigns:
+        typeof updater === 'function' ? updater(prev.trendingDesigns || []) : updater
+    }));
+  }, []);
+
   const openAddModal = () => {
+    setUploadingImages(false);
+    setUploadingTrending(false);
     setEditingProduct(null);
     setFormData({
       name: '',
@@ -66,7 +97,8 @@ export default function AdminProducts() {
       basePrice: 500,
       isFeatured: false,
       isBestSeller: false,
-      images: ['https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'],
+      images: [],
+      trendingDesigns: [],
       variants: {
         sizes: [{ name: 'Standard', priceModifier: 0 }],
         materials: [{ name: 'Standard Paper', priceModifier: 0 }],
@@ -79,6 +111,8 @@ export default function AdminProducts() {
   };
 
   const openEditModal = (product) => {
+    setUploadingImages(false);
+    setUploadingTrending(false);
     setEditingProduct(product);
     setFormData({
       name: product.name,
@@ -89,7 +123,20 @@ export default function AdminProducts() {
       basePrice: product.basePrice,
       isFeatured: product.isFeatured || false,
       isBestSeller: product.isBestSeller || false,
-      images: product.images?.length > 0 ? product.images : ['https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'],
+      images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
+      trendingDesigns: Array.isArray(product.trendingDesigns)
+        ? product.trendingDesigns
+            .filter((d) => d && d.imageUrl)
+            .map((d, idx) => ({
+              _id: d._id,
+              title: d.title || '',
+              imageUrl: d.imageUrl,
+              tag: d.tag || '',
+              recommendedSizes: Array.isArray(d.recommendedSizes) ? d.recommendedSizes : [],
+              isActive: d.isActive !== false,
+              displayOrder: Number.isFinite(Number(d.displayOrder)) ? Number(d.displayOrder) : idx
+            }))
+        : [],
       variants: product.variants || { sizes: [], materials: [], finishes: [] },
       bulkPricing: product.bulkPricing || [],
       turnaroundOptions: product.turnaroundOptions || []
@@ -97,39 +144,114 @@ export default function AdminProducts() {
     setShowModal(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this product?')) return;
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const toastId = toast.loading(`Deleting "${deleteTarget.name}"...`);
     try {
-      await apiFetch(`/products/${id}`, { method: 'DELETE' });
+      await apiFetch(`/products/${deleteTarget._id}`, { method: 'DELETE' });
+      toast.success('Product deleted', {
+        id: toastId,
+        description: `"${deleteTarget.name}" was removed from your catalog.`
+      });
+      setDeleteTarget(null);
       fetchData();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to delete product', {
+        id: toastId,
+        description: err.message
+      });
+    } finally {
+      setDeleting(false);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (uploadingImages || uploadingTrending) {
+      toast.info('Image upload in progress', {
+        description: 'Please wait for Cloudinary uploads to finish before saving.'
+      });
+      return;
+    }
+
+    if (!formData.category) {
+      toast.error('Category required', {
+        description: 'Please select a product category before saving.'
+      });
+      return;
+    }
+
+    setSaving(true);
+    const isEditing = Boolean(editingProduct);
+    const toastId = toast.loading(
+      isEditing ? 'Updating product details...' : 'Creating new product...'
+    );
+
+    const payload = {
+      ...formData,
+      images: (formData.images || []).map((img) => img.trim()).filter(Boolean),
+      trendingDesigns: (formData.trendingDesigns || [])
+        .filter((d) => d && d.imageUrl && d.imageUrl.trim())
+        .map((d, idx) => ({
+          ...(d._id ? { _id: d._id } : {}),
+          title: (d.title || '').trim(),
+          imageUrl: d.imageUrl.trim(),
+          tag: (d.tag || '').trim(),
+          recommendedSizes: Array.isArray(d.recommendedSizes) ? d.recommendedSizes : [],
+          isActive: d.isActive !== false,
+          displayOrder: idx
+        }))
+    };
+
     try {
-      if (editingProduct) {
-        await apiFetch(`/products/${editingProduct._id}`, {
-          method: 'PUT',
-          body: JSON.stringify(formData)
-        });
-      } else {
-        await apiFetch('/products', {
-          method: 'POST',
-          body: JSON.stringify(formData)
-        });
+      const saveRes = isEditing
+        ? await apiFetch(`/products/${editingProduct._id}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload)
+          })
+        : await apiFetch('/products', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+
+      const savedTrendingCount = Array.isArray(saveRes?.data?.trendingDesigns)
+        ? saveRes.data.trendingDesigns.length
+        : 0;
+      if (payload.trendingDesigns.length > 0 && savedTrendingCount === 0) {
+        throw new Error(
+          'Connected backend did not persist Trending Reference Designs. Update/restart the backend server and try again.'
+        );
       }
+
+      const refNote =
+        payload.trendingDesigns.length > 0
+          ? ` and ${payload.trendingDesigns.length} reference design${payload.trendingDesigns.length === 1 ? '' : 's'}`
+          : '';
+
+      toast.success(
+        isEditing ? 'Product updated successfully' : 'Product created successfully',
+        {
+          id: toastId,
+          description: `"${formData.name}" has been saved with ${payload.images.length} image${payload.images.length === 1 ? '' : 's'}${refNote}.`
+        }
+      );
+
       setShowModal(false);
       fetchData();
     } catch (err) {
-      alert(err.message);
+      toast.error(isEditing ? 'Failed to update product' : 'Failed to create product', {
+        id: toastId,
+        description: err.message || 'Please check your input and try again.'
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
   const addVariantOption = (type) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       variants: {
         ...prev.variants,
@@ -139,46 +261,51 @@ export default function AdminProducts() {
   };
 
   const updateVariantOption = (type, idx, key, val) => {
-    setFormData(prev => {
-      const list = [...prev.variants[type]];
-      list[idx][key] = key === 'priceModifier' ? Number(val) : val;
+    setFormData((prev) => {
+      const list = prev.variants[type].map((item, i) =>
+        i === idx
+          ? { ...item, [key]: key === 'priceModifier' ? Number(val) : val }
+          : item
+      );
       return { ...prev, variants: { ...prev.variants, [type]: list } };
     });
   };
 
   const removeVariantOption = (type, idx) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const list = prev.variants[type].filter((_, i) => i !== idx);
       return { ...prev, variants: { ...prev.variants, [type]: list } };
     });
   };
 
   const addBulkTier = () => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       bulkPricing: [...prev.bulkPricing, { minQty: 250, pricePerUnit: 4, discountPercentage: 10 }]
     }));
   };
 
   const updateBulkTier = (idx, key, val) => {
-    setFormData(prev => {
-      const list = [...prev.bulkPricing];
-      list[idx][key] = Number(val);
+    setFormData((prev) => {
+      const list = prev.bulkPricing.map((tier, i) =>
+        i === idx ? { ...tier, [key]: Number(val) } : tier
+      );
       return { ...prev, bulkPricing: list };
     });
   };
 
   const removeBulkTier = (idx) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       bulkPricing: prev.bulkPricing.filter((_, i) => i !== idx)
     }));
   };
 
-  const filteredProducts = products.filter(p =>
-    (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.sku || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.category?.name || '').toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredProducts = products.filter(
+    (p) =>
+      (p.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.sku || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.category?.name || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -186,7 +313,9 @@ export default function AdminProducts() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Products & Pricing Catalog</h1>
-          <p className="text-slate-400 text-sm mt-0.5">Manage print products, custom variants, and volume discount tiers</p>
+          <p className="text-slate-400 text-sm mt-0.5">
+            Manage print products, Cloudinary galleries, custom variants, and volume discount tiers
+          </p>
         </div>
         <button
           onClick={openAddModal}
@@ -230,67 +359,86 @@ export default function AdminProducts() {
               </tr>
             ) : filteredProducts.length === 0 ? (
               <tr>
-                <td colSpan="6" className="p-8 text-center text-slate-400">No print products found matching criteria.</td>
+                <td colSpan="6" className="p-8 text-center text-slate-400">
+                  No print products found matching criteria.
+                </td>
               </tr>
             ) : (
-              filteredProducts.map((p) => (
-                <tr key={p._id} className="hover:bg-slate-900/50 transition-colors">
-                  <td className="p-4">
-                    <div className="flex items-center space-x-3">
-                      <img
-                        src={p.images?.[0] || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=150&q=80'}
-                        alt={p.name}
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-800 shrink-0"
-                      />
-                      <div>
-                        <span className="font-bold text-white block">{p.name}</span>
-                        <span className="text-xs font-mono text-purple-400">{p.sku}</span>
+              filteredProducts.map((p) => {
+                const imgCount = p.images?.filter(Boolean).length || 0;
+                return (
+                  <tr key={p._id} className="hover:bg-slate-900/50 transition-colors">
+                    <td className="p-4">
+                      <div className="flex items-center space-x-3">
+                        <div className="relative shrink-0">
+                          <img
+                            src={getMediaUrl(p.images?.[0]) || FALLBACK_THUMB}
+                            alt={p.name}
+                            className="w-12 h-12 rounded-xl object-cover border border-slate-800"
+                          />
+                          {imgCount > 1 && (
+                            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md bg-purple-600 text-[9px] font-bold text-white border border-slate-950">
+                              +{imgCount - 1}
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <span className="font-bold text-white block">{p.name}</span>
+                          <span className="text-xs font-mono text-purple-400">{p.sku}</span>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="p-4 text-slate-300 font-medium">
-                    {p.category?.name || 'Uncategorized'}
-                  </td>
-                  <td className="p-4 font-extrabold text-white">
-                    ₹{p.basePrice}
-                  </td>
-                  <td className="p-4 text-xs text-slate-400">
-                    <div>{p.variants?.sizes?.length || 0} Sizes</div>
-                    <div>{p.variants?.materials?.length || 0} Materials</div>
-                    <div>{p.variants?.finishes?.length || 0} Finishes</div>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex flex-wrap gap-1">
-                      {p.isBestSeller && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                          Best Seller
-                        </span>
-                      )}
-                      {p.isFeatured && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                          Featured
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <div className="flex items-center justify-end space-x-2">
-                      <button
-                        onClick={() => openEditModal(p)}
-                        className="p-2 text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 rounded-lg transition-colors"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(p._id)}
-                        className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="p-4 text-slate-300 font-medium">
+                      {p.category?.name || 'Uncategorized'}
+                    </td>
+                    <td className="p-4 font-extrabold text-white">
+                      ₹{p.basePrice}
+                    </td>
+                    <td className="p-4 text-xs text-slate-400">
+                      <div>{p.variants?.sizes?.length || 0} Sizes</div>
+                      <div>{p.variants?.materials?.length || 0} Materials</div>
+                      <div>{p.variants?.finishes?.length || 0} Finishes</div>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex flex-wrap gap-1">
+                        {p.isBestSeller && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Best Seller
+                          </span>
+                        )}
+                        {p.isFeatured && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            Featured
+                          </span>
+                        )}
+                        {(p.trendingDesigns?.length || 0) > 0 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                            {p.trendingDesigns.filter((d) => d.isActive !== false).length} Trending
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-4 text-right">
+                      <div className="flex items-center justify-end space-x-2">
+                        <button
+                          onClick={() => openEditModal(p)}
+                          title="Edit product"
+                          className="p-2 text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 rounded-lg transition-colors"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setDeleteTarget(p)}
+                          title="Delete product"
+                          className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -303,7 +451,11 @@ export default function AdminProducts() {
               <h3 className="text-lg font-bold text-white">
                 {editingProduct ? 'Edit Product & Variant Specs' : 'Create New Print Product'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -335,6 +487,7 @@ export default function AdminProducts() {
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Category</label>
                   <select
+                    required
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
@@ -369,14 +522,24 @@ export default function AdminProducts() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Product Image URL</label>
-                <input
-                  type="text"
-                  value={formData.images[0] || ''}
-                  onChange={(e) => setFormData({ ...formData, images: [e.target.value] })}
-                  placeholder="https://images.unsplash.com/..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
+              {/* Cloudinary Multi-Image Gallery Uploader */}
+              <div className="border-t border-slate-800 pt-4">
+                <ProductImageGalleryUpload
+                  images={formData.images}
+                  onChange={handleImagesChange}
+                  onUploadingChange={setUploadingImages}
+                  folder="products"
+                />
+              </div>
+
+              {/* Trending Reference Design Images Manager */}
+              <div className="border-t border-slate-800 pt-4">
+                <ProductTrendingDesignsUpload
+                  designs={formData.trendingDesigns}
+                  availableSizes={formData.variants?.sizes || []}
+                  onChange={handleTrendingDesignsChange}
+                  onUploadingChange={setUploadingTrending}
+                  folder="trending-designs"
                 />
               </div>
 
@@ -527,18 +690,68 @@ export default function AdminProducts() {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white shadow-lg shadow-purple-600/30"
+                  disabled={saving || uploadingImages || uploadingTrending}
+                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white shadow-lg shadow-purple-600/30 inline-flex items-center gap-2 disabled:opacity-60"
                 >
-                  Save Product Details
+                  {(saving || uploadingImages || uploadingTrending) && (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  )}
+                  <span>
+                    {uploadingImages || uploadingTrending
+                      ? 'Uploading Images...'
+                      : saving
+                      ? 'Saving Product...'
+                      : 'Save Product Details'}
+                  </span>
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Delete Product?</h3>
+                <p className="text-xs text-slate-400 mt-1">
+                  Are you sure you want to delete <span className="font-semibold text-white">{deleteTarget.name}</span>? This action cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                {deleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{deleting ? 'Deleting...' : 'Delete Product'}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

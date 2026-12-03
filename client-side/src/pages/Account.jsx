@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FileCheck, FileText, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch, API_BASE_URL } from '../services/api';
+import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
 
 const PIPELINE_STEPS = ['Pending', 'Design Review', 'Printing', 'Shipped', 'Delivered'];
 
@@ -125,14 +125,26 @@ export default function Account() {
               {/* Order Items */}
               <div className="space-y-2">
                 {ord.items?.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-xs text-slate-300">
-                    <div>
+                  <div key={idx} className="flex items-center justify-between gap-3 text-xs text-slate-300">
+                    <div className="space-y-1">
                       <span className="font-bold text-white">{item.title}</span>
                       <small className="block text-slate-400">
                         {item.variantSelections?.size} • {item.variantSelections?.material} • {item.variantSelections?.finish}
                       </small>
+                      {item.variantSelections?.referenceDesign?.imageUrl && (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-950/30 px-2 py-1 text-[10px] text-purple-200">
+                          <img
+                            src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                            alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                            className="h-5 w-5 shrink-0 rounded object-cover"
+                          />
+                          <span>
+                            Ref: {item.variantSelections.referenceDesign.title || 'Trending Design'}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    <span className="font-semibold text-slate-200">{item.quantity} units</span>
+                    <span className="shrink-0 font-semibold text-slate-200">{item.quantity} units</span>
                   </div>
                 ))}
               </div>

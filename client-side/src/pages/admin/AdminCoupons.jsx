@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit3, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
 
 export default function AdminCoupons() {
@@ -25,7 +26,7 @@ export default function AdminCoupons() {
       const res = await apiFetch('/coupons');
       if (res.success) setCoupons(res.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load coupons', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -67,18 +68,22 @@ export default function AdminCoupons() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete coupon code?')) return;
+    const toastId = toast.loading('Deleting coupon...');
     try {
       await apiFetch(`/coupons/${id}`, { method: 'DELETE' });
+      toast.success('Coupon deleted', { id: toastId });
       fetchCoupons();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to delete coupon', { id: toastId, description: err.message });
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const isEditing = Boolean(editingCoupon);
+    const toastId = toast.loading(isEditing ? 'Updating coupon...' : 'Creating coupon...');
     try {
-      if (editingCoupon) {
+      if (isEditing) {
         await apiFetch(`/coupons/${editingCoupon._id}`, {
           method: 'PUT',
           body: JSON.stringify(formData)
@@ -89,10 +94,14 @@ export default function AdminCoupons() {
           body: JSON.stringify(formData)
         });
       }
+      toast.success(
+        isEditing ? 'Coupon updated successfully' : 'Coupon created successfully',
+        { id: toastId, description: `Code ${formData.code} saved.` }
+      );
       setShowModal(false);
       fetchCoupons();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to save coupon', { id: toastId, description: err.message });
     }
   };
 

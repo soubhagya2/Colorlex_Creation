@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Eye, FileText, Truck, X } from 'lucide-react';
-import { apiFetch, API_BASE_URL } from '../../services/api';
+import { Search, Eye, FileText, Truck, X, ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch, API_BASE_URL, getMediaUrl } from '../../services/api';
 
 const STATUS_PIPELINE = ['Pending', 'Design Review', 'Printing', 'Shipped', 'Delivered', 'Cancelled'];
 
@@ -20,7 +21,7 @@ export default function AdminOrders() {
       const res = await apiFetch(`/orders/admin/all${query}`);
       if (res.success) setOrders(res.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load orders', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -31,14 +32,16 @@ export default function AdminOrders() {
   }, [selectedStatus]);
 
   const handleStatusChange = async (orderId, newStatus) => {
+    const toastId = toast.loading(`Updating status to ${newStatus}...`);
     try {
       await apiFetch(`/orders/${orderId}/status`, {
         method: 'PUT',
         body: JSON.stringify({ status: newStatus })
       });
+      toast.success(`Order status updated to ${newStatus}`, { id: toastId });
       fetchOrders();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to update order status', { id: toastId, description: err.message });
     }
   };
 
@@ -54,15 +57,17 @@ export default function AdminOrders() {
 
   const handleSubmitTracking = async (e) => {
     e.preventDefault();
+    const toastId = toast.loading('Saving tracking info...');
     try {
       await apiFetch(`/orders/${selectedOrder._id}/tracking`, {
         method: 'PUT',
         body: JSON.stringify(trackingForm)
       });
+      toast.success('Tracking info saved & order marked Shipped', { id: toastId });
       setShowTrackingModal(false);
       fetchOrders();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to save tracking info', { id: toastId, description: err.message });
     }
   };
 
@@ -216,17 +221,61 @@ export default function AdminOrders() {
             <div className="space-y-3 mb-6">
               <h4 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider">Ordered Items & Variants</h4>
               {selectedOrder.items?.map((item, idx) => (
-                <div key={idx} className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-start justify-between">
-                  <div>
+                <div key={idx} className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-start justify-between gap-4">
+                  <div className="space-y-1.5">
                     <h5 className="font-bold text-white text-sm">{item.title}</h5>
                     <div className="text-xs text-slate-400 mt-1 space-y-0.5">
                       <div>Size: <span className="text-slate-200">{item.variantSelections?.size || 'Standard'}</span></div>
                       <div>Material: <span className="text-slate-200">{item.variantSelections?.material || 'Standard'}</span></div>
                       <div>Finish: <span className="text-slate-200">{item.variantSelections?.finish || 'None'}</span></div>
+                      {item.variantSelections?.instructions && (
+                        <div>Note: <span className="text-slate-200">{item.variantSelections.instructions}</span></div>
+                      )}
+                      {item.artworkUrl && item.artworkUrl !== 'COLORLEX_IN_HOUSE_DESIGN' && (
+                        <div>
+                          Customer File:{' '}
+                          <a
+                            href={getMediaUrl(item.artworkUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-purple-400 hover:underline"
+                          >
+                            <span>Open Artwork</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
                     </div>
+
+                    {item.variantSelections?.referenceDesign?.imageUrl && (
+                      <div className="mt-2 inline-flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2">
+                        <img
+                          src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                          alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                          className="h-11 w-11 rounded-lg object-cover border border-amber-500/30 shrink-0"
+                        />
+                        <div className="text-xs">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                            Reference Trending Design
+                          </span>
+                          <span className="font-semibold text-white block">
+                            {item.variantSelections.referenceDesign.title || 'Trending Design'}
+                          </span>
+                          <a
+                            href={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300 hover:underline"
+                          >
+                            <span>Open Image</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right shrink-0">
                     <span className="text-xs text-slate-400 block">{item.quantity} units x ₹{item.unitPrice}</span>
                     <span className="text-sm font-extrabold text-white mt-1 block">₹{item.calculatedPrice}</span>
                   </div>

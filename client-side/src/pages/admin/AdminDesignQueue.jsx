@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { UploadCloud, ExternalLink, X } from 'lucide-react';
-import { apiFetch } from '../../services/api';
+import { toast } from 'sonner';
+import { apiFetch, getMediaUrl } from '../../services/api';
+import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
 
 export default function AdminDesignQueue() {
   const [requests, setRequests] = useState([]);
@@ -18,7 +20,7 @@ export default function AdminDesignQueue() {
       const res = await apiFetch('/design-requests');
       if (res.success) setRequests(res.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load design requests', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -39,15 +41,17 @@ export default function AdminDesignQueue() {
 
   const handleProofSubmit = async (e) => {
     e.preventDefault();
+    const toastId = toast.loading('Uploading proof to customer queue...');
     try {
       await apiFetch(`/design-requests/${selectedRequest._id}/proof`, {
         method: 'POST',
         body: JSON.stringify(proofForm)
       });
+      toast.success('Design proof sent to customer', { id: toastId });
       setShowUploadModal(false);
       fetchRequests();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to submit design proof', { id: toastId, description: err.message });
     }
   };
 
@@ -133,7 +137,7 @@ export default function AdminDesignQueue() {
 
                     <div className="flex items-center space-x-4">
                       <img
-                        src={pf.proofUrl}
+                        src={getMediaUrl(pf.proofUrl)}
                         alt="Proof preview"
                         className="w-24 h-24 rounded-lg object-cover border border-slate-800 shrink-0"
                       />
@@ -171,16 +175,13 @@ export default function AdminDesignQueue() {
             </div>
 
             <form onSubmit={handleProofSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Proof File / Image URL</label>
-                <input
-                  type="text"
-                  required
-                  value={proofForm.proofUrl}
-                  onChange={(e) => setProofForm({ ...proofForm, proofUrl: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
-                />
-              </div>
+              <CloudinaryImageField
+                label="Proof File / Image (Upload to Cloudinary or paste URL)"
+                required
+                value={proofForm.proofUrl}
+                onChange={(url) => setProofForm({ ...proofForm, proofUrl: url })}
+                folder="proofs"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">Staff Notes</label>

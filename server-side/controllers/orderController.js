@@ -35,10 +35,31 @@ export const createOrder = async (req, res) => {
         quantity: item.quantity
       });
 
+      const rawSel = item.variantSelections || {};
+      const ref = rawSel.referenceDesign;
+      const normalizedVariants = {
+        size: rawSel.size || '',
+        material: rawSel.material || '',
+        finish: rawSel.finish || '',
+        turnaround: rawSel.turnaround || 'Standard',
+        artworkMode: rawSel.artworkMode || '',
+        instructions: rawSel.instructions || '',
+        ...(ref && ref.imageUrl
+          ? {
+              referenceDesign: {
+                id: String(ref.id || ''),
+                title: String(ref.title || '').trim(),
+                imageUrl: String(ref.imageUrl).trim(),
+                tag: String(ref.tag || '').trim()
+              }
+            }
+          : {})
+      };
+
       calculatedItems.push({
         product: product._id,
         title: product.name,
-        variantSelections: item.variantSelections || {},
+        variantSelections: normalizedVariants,
         quantity: item.quantity,
         unitPrice: calc.finalUnitPrice,
         calculatedPrice: calc.totalPrice,

@@ -1,7 +1,15 @@
+const escapeHtml = (str) =>
+  String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export const generateInvoiceHtml = (order) => {
-  const customerName = order.customer?.name || order.guestInfo?.name || 'Valued Customer';
-  const customerEmail = order.customer?.email || order.guestInfo?.email || 'N/A';
-  const customerPhone = order.customer?.phone || order.guestInfo?.phone || 'N/A';
+  const customerName = escapeHtml(order.customer?.name || order.guestInfo?.name || 'Valued Customer');
+  const customerEmail = escapeHtml(order.customer?.email || order.guestInfo?.email || 'N/A');
+  const customerPhone = escapeHtml(order.customer?.phone || order.guestInfo?.phone || 'N/A');
   const orderDate = new Date(order.createdAt || Date.now()).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -10,22 +18,28 @@ export const generateInvoiceHtml = (order) => {
 
   const itemsRows = order.items
     .map(
-      (item, idx) => `
+      (item, idx) => {
+        const refDesign = item.variantSelections?.referenceDesign;
+        const refLine = refDesign?.imageUrl || refDesign?.title
+          ? `<br/><small style="color: #7c3aed;">Ref Design: ${escapeHtml(refDesign.title || 'Trending Design')}</small>`
+          : '';
+        return `
     <tr>
       <td style="padding: 10px; border-bottom: 1px solid #eee;">${idx + 1}</td>
       <td style="padding: 10px; border-bottom: 1px solid #eee;">
-        <strong>${item.title}</strong><br/>
+        <strong>${escapeHtml(item.title)}</strong><br/>
         <small style="color: #666;">
-          Size: ${item.variantSelections?.size || 'Standard'} | 
-          Material: ${item.variantSelections?.material || 'Standard'} | 
-          Finish: ${item.variantSelections?.finish || 'None'}
-        </small>
+          Size: ${escapeHtml(item.variantSelections?.size || 'Standard')} | 
+          Material: ${escapeHtml(item.variantSelections?.material || 'Standard')} | 
+          Finish: ${escapeHtml(item.variantSelections?.finish || 'None')}
+        </small>${refLine}
       </td>
       <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: center;">${item.quantity}</td>
       <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${item.unitPrice.toFixed(2)}</td>
       <td style="padding: 10px; border-bottom: 1px solid #eee; text-align: right;">₹${item.calculatedPrice.toFixed(2)}</td>
     </tr>
-  `
+  `;
+      }
     )
     .join('');
 

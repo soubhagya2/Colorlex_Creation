@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Mail, Phone } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
 
 export default function AdminCustomers() {
@@ -13,7 +14,7 @@ export default function AdminCustomers() {
       const res = await apiFetch('/auth/users');
       if (res.success) setUsers(res.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load user directory', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -27,14 +28,16 @@ export default function AdminCustomers() {
     const newRole = currentRole === 'staff' ? 'customer' : 'staff';
     if (!window.confirm(`Change user role to ${newRole}?`)) return;
 
+    const toastId = toast.loading(`Updating role to ${newRole}...`);
     try {
       await apiFetch(`/auth/users/${userId}/role`, {
         method: 'PUT',
         body: JSON.stringify({ role: newRole })
       });
+      toast.success(`User role updated to ${newRole}`, { id: toastId });
       fetchUsers();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to update user role', { id: toastId, description: err.message });
     }
   };
 

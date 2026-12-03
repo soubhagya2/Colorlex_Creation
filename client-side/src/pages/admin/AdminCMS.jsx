@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Palette, Trash2, Save, Image, MessageSquare } from 'lucide-react';
+import { Palette, Trash2, Save, Image } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
+import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
 
 export default function AdminCMS() {
   const [cmsData, setCmsData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
 
   useEffect(() => {
     const fetchCMS = async () => {
@@ -14,7 +15,7 @@ export default function AdminCMS() {
         const res = await apiFetch('/cms');
         if (res.success) setCmsData(res.data);
       } catch (err) {
-        console.error(err);
+        toast.error('Failed to load CMS configuration', { description: err.message });
       } finally {
         setLoading(false);
       }
@@ -25,18 +26,23 @@ export default function AdminCMS() {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setMessage('');
+    const toastId = toast.loading('Publishing CMS changes...');
     try {
       const res = await apiFetch('/cms', {
         method: 'PUT',
         body: JSON.stringify(cmsData)
       });
       if (res.success) {
-        setMessage('CMS Content updated successfully!');
-        setTimeout(() => setMessage(''), 3000);
+        toast.success('CMS Content updated successfully', {
+          id: toastId,
+          description: 'Storefront announcement and hero banners are live.'
+        });
       }
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to publish CMS changes', {
+        id: toastId,
+        description: err.message
+      });
     } finally {
       setSaving(false);
     }
@@ -60,12 +66,6 @@ export default function AdminCMS() {
           <span>{saving ? 'Publishing Changes...' : 'Publish CMS Changes'}</span>
         </button>
       </div>
-
-      {message && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
-          {message}
-        </div>
-      )}
 
       <div className="bg-slate-950/70 border border-slate-800 p-6 rounded-2xl space-y-4">
         <h3 className="text-sm font-bold text-purple-400 uppercase tracking-wider flex items-center gap-2">
@@ -164,16 +164,16 @@ export default function AdminCMS() {
                 />
               </div>
 
-              <input
-                type="text"
+              <CloudinaryImageField
                 value={bn.image}
-                onChange={(e) => {
-                  const list = [...cmsData.banners];
-                  list[idx].image = e.target.value;
+                onChange={(url) => {
+                  const list = cmsData.banners.map((item, i) =>
+                    i === idx ? { ...item, image: url } : item
+                  );
                   setCmsData({ ...cmsData, banners: list });
                 }}
-                placeholder="Background Image URL"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white"
+                folder="cms"
+                placeholder="Background Image URL or upload to Cloudinary"
               />
             </div>
           ))}

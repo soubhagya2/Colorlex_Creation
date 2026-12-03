@@ -17,6 +17,15 @@ const turnaroundSchema = new mongoose.Schema({
   estimatedDays: { type: String, default: '2-3 Business Days' }
 });
 
+const trendingDesignSchema = new mongoose.Schema({
+  title: { type: String, default: '' },
+  imageUrl: { type: String, required: true },
+  tag: { type: String, default: '' },
+  recommendedSizes: [{ type: String }],
+  isActive: { type: Boolean, default: true },
+  displayOrder: { type: Number, default: 0 }
+});
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
@@ -25,6 +34,7 @@ const productSchema = new mongoose.Schema(
     category: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     description: { type: String, required: true },
     images: [{ type: String }],
+    trendingDesigns: [trendingDesignSchema],
     isFeatured: { type: Boolean, default: false },
     isBestSeller: { type: Boolean, default: false },
     basePrice: { type: Number, required: true, default: 10.0 },

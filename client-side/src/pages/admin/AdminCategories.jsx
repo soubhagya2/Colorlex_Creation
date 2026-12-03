@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit3, Trash2, X, Star } from 'lucide-react';
-import { apiFetch } from '../../services/api';
+import { Plus, Edit3, Trash2, X, Star, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch, getMediaUrl } from '../../services/api';
+import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
 
@@ -24,7 +27,7 @@ export default function AdminCategories() {
       const res = await apiFetch('/categories');
       if (res.success) setCategories(res.data);
     } catch (err) {
-      console.error(err);
+      toast.error('Failed to load categories', { description: err.message });
     } finally {
       setLoading(false);
     }
@@ -64,18 +67,23 @@ export default function AdminCategories() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete category?')) return;
+    const toastId = toast.loading('Deleting category...');
     try {
       await apiFetch(`/categories/${id}`, { method: 'DELETE' });
+      toast.success('Category deleted', { id: toastId });
       fetchCategories();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to delete category', { id: toastId, description: err.message });
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
+    const isEditing = Boolean(editingCategory);
+    const toastId = toast.loading(isEditing ? 'Updating category...' : 'Creating category...');
     try {
-      if (editingCategory) {
+      if (isEditing) {
         await apiFetch(`/categories/${editingCategory._id}`, {
           method: 'PUT',
           body: JSON.stringify(formData)
@@ -86,10 +94,16 @@ export default function AdminCategories() {
           body: JSON.stringify(formData)
         });
       }
+      toast.success(
+        isEditing ? 'Category updated successfully' : 'Category created successfully',
+        { id: toastId, description: `"${formData.name}" saved.` }
+      );
       setShowModal(false);
       fetchCategories();
     } catch (err) {
-      alert(err.message);
+      toast.error('Failed to save category', { id: toastId, description: err.message });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -120,7 +134,7 @@ export default function AdminCategories() {
               <div>
                 <div className="h-36 relative overflow-hidden bg-slate-900">
                   <img
-                    src={c.image || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80'}
+                    src={getMediaUrl(c.image) || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80'}
                     alt={c.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
@@ -219,15 +233,12 @@ export default function AdminCategories() {
                 </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Banner Image URL</label>
-                <input
-                  type="text"
-                  value={formData.image}
-                  onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white"
-                />
-              </div>
+              <CloudinaryImageField
+                label="Banner Image (Upload to Cloudinary or paste URL)"
+                value={formData.image}
+                onChange={(url) => setFormData({ ...formData, image: url })}
+                folder="categories"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
@@ -259,9 +270,11 @@ export default function AdminCategories() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white shadow-lg shadow-purple-600/30"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white shadow-lg shadow-purple-600/30 inline-flex items-center gap-1.5 disabled:opacity-60"
                 >
-                  Save Category
+                  {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{saving ? 'Saving...' : 'Save Category'}</span>
                 </button>
               </div>
             </form>

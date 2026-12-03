@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Printer, Mail, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../../components/PasswordInput';
 
@@ -27,9 +28,11 @@ export default function AdminLogin() {
       if (user.role !== 'super_admin' && user.role !== 'staff') {
         throw new Error('Access denied: Staff or Super Admin account required');
       }
+      toast.success(`Welcome back, ${user.name || 'Admin'}!`);
       navigate('/admin/dashboard');
     } catch (err) {
       setError(err.message || 'Login failed. Check credentials.');
+      toast.error('Sign in failed', { description: err.message || 'Check credentials.' });
     } finally {
       setSubmitting(false);
     }

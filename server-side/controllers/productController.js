@@ -4,6 +4,66 @@ import { calculateProductPrice } from '../utils/priceCalculator.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const sanitizeImages = (images) => {
+  if (!Array.isArray(images)) return [];
+  return images
+    .map((img) => (typeof img === 'string' ? img.trim() : ''))
+    .filter(Boolean);
+};
+
+const sanitizeTrendingDesigns = (designs) => {
+  if (!Array.isArray(designs)) return [];
+  const seenUrls = new Set();
+  const result = [];
+
+  designs.forEach((entry, idx) => {
+    const raw = typeof entry === 'string' ? { imageUrl: entry } : entry;
+    if (!raw || typeof raw !== 'object') return;
+
+    const imageUrl = typeof raw.imageUrl === 'string' ? raw.imageUrl.trim() : '';
+    if (!imageUrl || seenUrls.has(imageUrl)) return;
+    seenUrls.add(imageUrl);
+
+    const sizes = Array.isArray(raw.recommendedSizes)
+      ? Array.from(
+          new Set(
+            raw.recommendedSizes
+              .map((s) => (typeof s === 'string' ? s.trim() : ''))
+              .filter(Boolean)
+          )
+        )
+      : [];
+
+    const item = {
+      title: typeof raw.title === 'string' ? raw.title.trim() : '',
+      imageUrl,
+      tag: typeof raw.tag === 'string' ? raw.tag.trim() : '',
+      recommendedSizes: sizes,
+      isActive: raw.isActive !== false,
+      displayOrder: Number.isFinite(Number(raw.displayOrder)) ? Number(raw.displayOrder) : idx
+    };
+
+    if (raw._id && /^[0-9a-fA-F]{24}$/.test(String(raw._id))) {
+      item._id = raw._id;
+    }
+
+    result.push(item);
+  });
+
+  return result;
+};
+
+const formatProductError = (error) => {
+  if (error?.code === 11000) {
+    const field = Object.keys(error.keyPattern || {})[0] || 'field';
+    return `A product with this ${field} already exists.`;
+  }
+  if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+    return error.message;
+  }
+  return error?.message || 'Unexpected product error';
+};
+
 export const getProducts = async (req, res) => {
   try {
     const { category, search, featured, bestSeller, sort } = req.query;
@@ -86,11 +146,25 @@ export const createProduct = async (req, res) => {
       bulkPricing,
       turnaroundOptions,
       images,
+      trendingDesigns,
       specifications
     } = req.body;
 
-    const generatedSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-    const generatedSku = sku || 'CLX-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    let generatedSlug =
+      (slug && slug.trim()) ||
+      name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '') ||
+      'product';
+    if (!slug) {
+      const existingWithSlug = await Product.exists({ slug: generatedSlug });
+      if (existingWithSlug) {
+        generatedSlug = `${generatedSlug}-${Math.random().toString(36).substring(2, 6)}`;
+      }
+    }
+
+    const generatedSku =
+      (sku && sku.trim()) || 'CLX-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+    const cleanedImages = sanitizeImages(images);
+    const cleanedTrendingDesigns = sanitizeTrendingDesigns(trendingDesigns);
 
     const product = await Product.create({
       name,
@@ -104,13 +178,18 @@ export const createProduct = async (req, res) => {
       variants: variants || { sizes: [], materials: [], finishes: [] },
       bulkPricing: bulkPricing || [],
       turnaroundOptions: turnaroundOptions || [],
-      images: images || ['/uploads/default-product.jpg'],
+      images: cleanedImages,
+      trendingDesigns: cleanedTrendingDesigns,
       specifications: specifications || []
     });
 
     return res.status(201).json({ success: true, data: product });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    const status =
+      error?.code === 11000 || error?.name === 'ValidationError' || error?.name === 'CastError'
+        ? 400
+        : 500;
+    return res.status(status).json({ success: false, message: formatProductError(error) });
   }
 };
 
@@ -121,12 +200,34 @@ export const updateProduct = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    Object.assign(product, req.body);
+    const updates = { ...req.body };
+    delete updates._id;
+    delete updates.__v;
+    delete updates.createdAt;
+    delete updates.updatedAt;
+    if (!updates.slug || !String(updates.slug).trim()) {
+      delete updates.slug;
+    }
+    if (!updates.sku || !String(updates.sku).trim()) {
+      delete updates.sku;
+    }
+    if (updates.images !== undefined) {
+      updates.images = sanitizeImages(updates.images);
+    }
+    if (updates.trendingDesigns !== undefined) {
+      updates.trendingDesigns = sanitizeTrendingDesigns(updates.trendingDesigns);
+    }
+
+    Object.assign(product, updates);
     await product.save();
 
     return res.json({ success: true, data: product });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    const status =
+      error?.code === 11000 || error?.name === 'ValidationError' || error?.name === 'CastError'
+        ? 400
+        : 500;
+    return res.status(status).json({ success: false, message: formatProductError(error) });
   }
 };
 

@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch } from '../services/api';
+import { apiFetch, getMediaUrl } from '../services/api';
 
 const PAYMENT_OPTIONS = [
   {
@@ -188,7 +188,13 @@ export default function Checkout() {
 
   const whatsappFallbackUrl = () => {
     const lines = orderItems
-      .map((i) => `• ${i.title} x${i.quantity} (₹${i.calculatedPrice?.toFixed(0)})`)
+      .map((i) => {
+        const ref = i.variantSelections?.referenceDesign;
+        const refPart = ref?.imageUrl
+          ? ` | Ref: ${ref.title || 'Trending Design'} (${getMediaUrl(ref.imageUrl)})`
+          : '';
+        return `• ${i.title} x${i.quantity} (₹${i.calculatedPrice?.toFixed(0)})${refPart}`;
+      })
       .join('\n');
     const addr =
       deliveryType === 'pickup'
@@ -486,12 +492,24 @@ export default function Checkout() {
             <div className="max-h-52 space-y-3 overflow-y-auto pr-1">
               {orderItems.map((item, idx) => (
                 <div key={item.id || idx} className="flex items-start justify-between gap-3 text-xs">
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <span className="block truncate font-bold text-white">{item.title}</span>
                     <span className="block text-[11px] text-slate-400">
                       Qty: {item.quantity}
                       {item.variantSelections?.size ? ` • ${item.variantSelections.size}` : ''}
                     </span>
+                    {item.variantSelections?.referenceDesign?.imageUrl && (
+                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-950/30 px-2 py-1 text-[10px] text-purple-200">
+                        <img
+                          src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                          alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                          className="h-5 w-5 shrink-0 rounded object-cover"
+                        />
+                        <span className="truncate">
+                          Ref: {item.variantSelections.referenceDesign.title || 'Trending Design'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <span className="shrink-0 font-bold text-white">₹{item.calculatedPrice?.toFixed(2)}</span>
                 </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import Layout from './components/Layout';
 import AdminLayout from './components/admin/AdminLayout';
 
@@ -35,7 +36,21 @@ import AdminReports from './pages/admin/AdminReports';
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <Toaster
+        position="top-right"
+        theme="dark"
+        richColors
+        closeButton
+        expand={false}
+        toastOptions={{
+          duration: 4000,
+          style: {
+            borderRadius: '14px'
+          }
+        }}
+      />
+      <Routes>
       {/* Storefront Routes */}
       <Route path="/" element={<Layout />}>
         <Route index element={<Home />} />
@@ -76,5 +91,6 @@ export default function App() {
       {/* Fallback Catch-All Route */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

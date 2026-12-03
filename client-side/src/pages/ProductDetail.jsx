@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Sparkles, Upload, ShoppingBag, Layers, Star, CheckCircle2, ShieldCheck, Truck,
-  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronRight, Zap, Minus, Plus, Check
+  MessageCircle, Eye, ArrowRight, ThumbsUp, ChevronLeft, ChevronRight, Zap, Minus, Plus, Check
 } from 'lucide-react';
-import { apiFetch, API_BASE_URL } from '../services/api';
+import { toast } from 'sonner';
+import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
+import TrendingDesignsSection from '../components/TrendingDesignsSection';
 
 /* Same shared horizontal margin as Home and Footer. */
 const SECTION = 'mx-3 sm:mx-6 lg:mx-8';
@@ -118,6 +120,7 @@ export default function ProductDetail() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadedFileName, setUploadedFileName] = useState('');
   const [customInstructions, setCustomInstructions] = useState('');
+  const [selectedTrendingDesign, setSelectedTrendingDesign] = useState(null);
   const [addedToCart, setAddedToCart] = useState(false);
 
   const [priceCalculation, setPriceCalculation] = useState(null);
@@ -132,6 +135,7 @@ export default function ProductDetail() {
     setSelectedTurnaround(prod.turnaroundOptions?.[0]?.name || '');
     setQuantity(1);
     setActiveImageIdx(0);
+    setSelectedTrendingDesign(null);
     setAddedToCart(false);
   };
 
@@ -247,18 +251,62 @@ export default function ProductDetail() {
     }
   };
 
+  const productImages = useMemo(() => {
+    const list = Array.isArray(product?.images) ? product.images.filter(Boolean) : [];
+    return list.length > 0 ? list : ['/images/banner-6.png'];
+  }, [product]);
+
+  const safeActiveImageIdx = activeImageIdx < productImages.length ? activeImageIdx : 0;
+  const activeImageSrc = getMediaUrl(productImages[safeActiveImageIdx]) || '/images/banner-6.png';
+
+  const stepActiveImage = (delta) => {
+    if (productImages.length <= 1) return;
+    setActiveImageIdx((idx) => {
+      const current = idx < productImages.length ? idx : 0;
+      return (current + delta + productImages.length) % productImages.length;
+    });
+  };
+
+  const activeTrendingDesigns = useMemo(() => {
+    const list = Array.isArray(product?.trendingDesigns) ? product.trendingDesigns : [];
+    return list
+      .filter((d) => d && d.isActive !== false && typeof d.imageUrl === 'string' && d.imageUrl.trim())
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+  }, [product]);
+
+  const handleSelectTrendingDesign = (design) => {
+    if (!design) {
+      setSelectedTrendingDesign(null);
+      toast.info('Reference trending design removed');
+      return;
+    }
+
+    setSelectedTrendingDesign(design);
+    toast.success('Reference trending design attached', {
+      description: `${design.title || 'Trending design'}${selectedSize ? ` for ${selectedSize}` : ''}.`
+    });
+  };
+
   const buildOrderItem = () => ({
     product: product._id,
     slug: product.slug,
     title: product.name,
-    image: product.images?.[0] || '',
+    image: getMediaUrl(product.images?.[0]) || '',
     variantSelections: {
       size: selectedSize,
       material: selectedMaterial,
       finish: selectedFinish,
       turnaround: selectedTurnaround,
       artworkMode: artworkOption,
-      instructions: customInstructions.trim()
+      instructions: customInstructions.trim(),
+      referenceDesign: selectedTrendingDesign
+        ? {
+            id: selectedTrendingDesign._id || '',
+            title: selectedTrendingDesign.title || 'Trending Design Reference',
+            imageUrl: selectedTrendingDesign.imageUrl,
+            tag: selectedTrendingDesign.tag || ''
+          }
+        : null
     },
     quantity,
     unitPrice: priceCalculation.finalUnitPrice,
@@ -279,6 +327,9 @@ export default function ProductDetail() {
 
   const handleWhatsAppDesignOrder = () => {
     const phone = '917735249873';
+    const refLine = selectedTrendingDesign
+      ? `\n• Reference Design: ${selectedTrendingDesign.title || 'Trending Design'} (${getMediaUrl(selectedTrendingDesign.imageUrl)})`
+      : '';
     const noteLine = customInstructions.trim() ? `\n• Note: ${customInstructions.trim()}` : '';
     const message = encodeURIComponent(
       `👋 Hello ColorLex Creation!\n\nI want to order: *${product.name}*\n` +
@@ -287,6 +338,7 @@ export default function ProductDetail() {
         (selectedFinish ? `• Finish: ${selectedFinish}\n` : '') +
         `• Quantity: ${quantity} Unit(s)\n` +
         `• Estimated Price: ₹${priceCalculation?.totalPrice || product.basePrice}` +
+        refLine +
         noteLine +
         `\n\nPlease help me complete this order!`
     );
@@ -339,15 +391,15 @@ export default function ProductDetail() {
       <section className={`${SECTION} grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-10`}>
         {/* Left: gallery & specs */}
         <div className="space-y-5 sm:space-y-6 lg:col-span-5">
-          <div className="group relative overflow-hidden rounded-3xl border border-slate-800/90 bg-slate-900 shadow-2xl">
-            <div className="relative aspect-[4/3] overflow-hidden bg-slate-950">
+          <div className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gray-300 shadow-2xl">
+            <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-300">
               <img
-                src={product.images?.[activeImageIdx] || '/images/banner-6.png'}
+                src={activeImageSrc}
                 alt={product.name}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
-              <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+
+              <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
                 <span className="rounded-lg bg-purple-600/90 px-2.5 py-1 text-[9px] font-black uppercase text-white shadow-md backdrop-blur-md sm:text-[10px]">
                   {product.category?.name || 'Custom Print'}
                 </span>
@@ -355,27 +407,52 @@ export default function ProductDetail() {
                   300 DPI CMYK Print
                 </span>
               </div>
+
+              {productImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous product image"
+                    onClick={() => stepActiveImage(-1)}
+                    className="absolute left-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/80 text-white shadow-lg backdrop-blur-sm transition hover:border-purple-500 hover:bg-purple-600 sm:h-9 sm:w-9"
+                  >
+                    <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next product image"
+                    onClick={() => stepActiveImage(1)}
+                    className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/80 text-white shadow-lg backdrop-blur-sm transition hover:border-purple-500 hover:bg-purple-600 sm:h-9 sm:w-9"
+                  >
+                    <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {product.images?.length > 1 && (
+          {productImages.length > 1 && (
             <div className="space-y-2">
               <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-                Sample Views ({product.images.length})
+                Sample Views
               </span>
               <div className="grid grid-cols-4 gap-2.5">
-                {product.images.map((imgUrl, idx) => (
+                {productImages.map((imgUrl, idx) => (
                   <button
-                    key={idx}
+                    key={`${imgUrl}-${idx}`}
                     type="button"
                     onClick={() => setActiveImageIdx(idx)}
-                    className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition-all ${
-                      activeImageIdx === idx
+                    className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border-2 bg-gray-300 transition-all ${
+                      safeActiveImageIdx === idx
                         ? 'border-purple-500 shadow-md shadow-purple-500/30'
-                        : 'border-slate-800 opacity-70 hover:border-slate-700 hover:opacity-100'
+                        : 'border-slate-700 opacity-85 hover:border-slate-500 hover:opacity-100'
                     }`}
                   >
-                    <img src={imgUrl} alt={`Sample ${idx + 1}`} className="h-full w-full object-cover" />
+                    <img
+                      src={getMediaUrl(imgUrl)}
+                      alt={`Sample ${idx + 1}`}
+                      className="h-full w-full object-contain"
+                    />
                   </button>
                 ))}
               </div>
@@ -665,6 +742,13 @@ export default function ProductDetail() {
                 </div>
               )}
 
+              <TrendingDesignsSection
+                designs={activeTrendingDesigns}
+                selectedSize={selectedSize}
+                selectedDesign={selectedTrendingDesign}
+                onSelectDesign={handleSelectTrendingDesign}
+              />
+
               <input
                 type="text"
                 value={customInstructions}
@@ -737,12 +821,12 @@ export default function ProductDetail() {
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-6">
             {GALLERY.map((g) => (
               <div key={g.alt} className="space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 shadow-lg shadow-slate-950/40 sm:p-4">
-                <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-950">
+                <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gray-300">
                   <img
                     src={g.src}
                     alt={g.alt}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                    className="h-full w-full object-contain"
                   />
                 </div>
                 <div className="px-1">
@@ -860,7 +944,7 @@ export default function ProductDetail() {
           <div ref={suggestionsRef} className="scrollbar-hide flex gap-3.5 overflow-x-auto scroll-smooth pb-2 sm:gap-5">
             {suggestedProducts.map((sp) => {
               const catName = typeof sp.category === 'object' ? sp.category?.name : '';
-              const heroImage = sp.images?.[0] || '/images/banner-6.png';
+              const heroImage = getMediaUrl(sp.images?.[0]) || '/images/banner-6.png';
 
               return (
                 <Link
@@ -868,14 +952,13 @@ export default function ProductDetail() {
                   to={`/product/${sp.slug}`}
                   className="group relative flex w-[72%] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/60 hover:shadow-xl sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]"
                 >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-950">
+                  <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gray-300">
                     <img
                       src={heroImage}
                       alt={sp.name}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      className="h-full w-full object-contain"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
 
                     {catName && (
                       <span className="absolute left-2.5 top-2.5 max-w-[60%] truncate rounded-md bg-purple-600/90 px-2 py-0.5 text-[9px] font-black uppercase text-white shadow-sm backdrop-blur-md">

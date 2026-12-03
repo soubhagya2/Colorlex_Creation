@@ -7,7 +7,15 @@ const orderItemSchema = new mongoose.Schema({
     size: { type: String, default: '' },
     material: { type: String, default: '' },
     finish: { type: String, default: '' },
-    turnaround: { type: String, default: 'Standard' }
+    turnaround: { type: String, default: 'Standard' },
+    artworkMode: { type: String, default: '' },
+    instructions: { type: String, default: '' },
+    referenceDesign: {
+      id: { type: String, default: '' },
+      title: { type: String, default: '' },
+      imageUrl: { type: String, default: '' },
+      tag: { type: String, default: '' }
+    }
   },
   quantity: { type: Number, required: true, default: 1 },
   unitPrice: { type: Number, required: true },

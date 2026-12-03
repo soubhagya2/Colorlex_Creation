@@ -22,8 +22,14 @@ export const AuthProvider = ({ children }) => {
           localStorage.removeItem('colorlex_token');
         }
       } catch (err) {
-        const saved = localStorage.getItem('colorlex_user');
-        if (saved) setUser(JSON.parse(saved));
+        if (err?.status === 401 || err?.status === 403) {
+          localStorage.removeItem('colorlex_token');
+          localStorage.removeItem('colorlex_user');
+          setUser(null);
+        } else {
+          const saved = localStorage.getItem('colorlex_user');
+          if (saved) setUser(JSON.parse(saved));
+        }
       } finally {
         setLoading(false);
       }
