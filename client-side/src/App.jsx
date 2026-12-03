@@ -8,6 +8,7 @@ import AdminLayout from './components/admin/AdminLayout';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Services from './pages/Services';
+import TrackOrder from './pages/TrackOrder';
 import ProductDetail from './pages/ProductDetail';
 import CustomDesignRequest from './pages/CustomDesignRequest';
 import Cart from './pages/Cart';
@@ -57,6 +58,8 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="catalog" element={<Catalog />} />
         <Route path="services" element={<Services />} />
+        <Route path="track-order" element={<TrackOrder />} />
+        <Route path="track-order/:orderNumber" element={<TrackOrder />} />
         <Route path="product/:slug" element={<ProductDetail />} />
         <Route path="custom-design" element={<CustomDesignRequest />} />
         <Route path="cart" element={<Cart />} />

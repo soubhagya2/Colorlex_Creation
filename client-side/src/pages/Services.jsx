@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   Printer, Layers, Sparkles, Image, Tag, Award,
-  BookOpen, Gift, Scissors, Palette, BookMarked, ArrowRight, Zap
+  BookOpen, Gift, Scissors, Palette, BookMarked, ArrowRight, Zap, PackageSearch
 } from 'lucide-react';
 
 /* Same shared horizontal margin as Home. Change it in both files together. */
@@ -85,11 +85,11 @@ export default function Services() {
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              to="/custom-design"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-6 py-3 text-sm font-bold text-slate-200 transition-all hover:border-slate-600 hover:bg-slate-800 hover:text-white"
+              to="/track-order"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-6 py-3 text-sm font-bold text-slate-200 transition-all hover:border-purple-500/50 hover:bg-slate-800 hover:text-white"
             >
-              <Sparkles className="h-4 w-4 text-purple-400" />
-              <span>Request Custom Design</span>
+              <PackageSearch className="h-4 w-4 text-purple-400" />
+              <span>Track Order</span>
             </Link>
           </div>
         </div>

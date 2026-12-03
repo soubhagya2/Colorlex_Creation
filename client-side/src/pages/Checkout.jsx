@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CreditCard,
   MapPin,
-  MessageCircle,
   ShoppingBag,
   Smartphone,
   Tag,
@@ -20,8 +19,8 @@ import { apiFetch, getMediaUrl } from '../services/api';
 const PAYMENT_OPTIONS = [
   {
     value: 'cod',
-    title: 'Cash on Delivery',
-    sub: 'Pay when your order is delivered or picked up',
+    title: 'Pay After Ready',
+    sub: 'Pay when your order is ready for delivery or pickup',
     icon: Wallet,
   },
   {
@@ -103,10 +102,9 @@ export default function Checkout() {
   const activeCoupon = directItem ? directCoupon : cartCoupon;
   const subtotal = orderItems.reduce((sum, item) => sum + (item.calculatedPrice || 0), 0);
   const discountAmount = activeCoupon?.calculatedDiscount || 0;
-  const taxableAmount = Math.max(0, subtotal - discountAmount);
-  const taxAmount = taxableAmount * 0.18;
+  const netAmount = Math.max(0, subtotal - discountAmount);
   const shippingAmount = deliveryType === 'pickup' || subtotal > 2000 || subtotal === 0 ? 0 : 150;
-  const finalTotal = Math.max(0, taxableAmount + taxAmount + shippingAmount);
+  const finalTotal = Math.max(0, netAmount + shippingAmount);
 
   const handleApplyPromo = async (e) => {
     e.preventDefault();
@@ -180,34 +178,10 @@ export default function Checkout() {
         if (!directItem) clearCart();
       }
     } catch (err) {
-      setError(err.message || 'Could not place order. Please try again or order on WhatsApp.');
+      setError(err.message || 'Could not place order. Please try again.');
     } finally {
       setProcessing(false);
     }
-  };
-
-  const whatsappFallbackUrl = () => {
-    const lines = orderItems
-      .map((i) => {
-        const ref = i.variantSelections?.referenceDesign;
-        const refPart = ref?.imageUrl
-          ? ` | Ref: ${ref.title || 'Trending Design'} (${getMediaUrl(ref.imageUrl)})`
-          : '';
-        return `• ${i.title} x${i.quantity} (₹${i.calculatedPrice?.toFixed(0)})${refPart}`;
-      })
-      .join('\n');
-    const addr =
-      deliveryType === 'pickup'
-        ? 'Studio Pickup (Kuruda, Baleshwar)'
-        : `${shippingAddress.street}, ${shippingAddress.city}, ${shippingAddress.state} ${shippingAddress.zipCode}`;
-    const msg =
-      `Hello ColorLex! I'd like to place an order:\n${lines}\n\n` +
-      `Total (incl. GST & shipping): ₹${finalTotal.toFixed(2)}\n` +
-      `Name: ${contactInfo.name || user?.name || 'Customer'}\n` +
-      `Phone: ${contactInfo.phone || user?.phone || ''}\n` +
-      `Delivery: ${addr}\n` +
-      `Payment: ${paymentMethod.toUpperCase()}`;
-    return `https://wa.me/917735249873?text=${encodeURIComponent(msg)}`;
   };
 
   if (completedOrder) {
@@ -232,7 +206,7 @@ export default function Checkout() {
           <div className="flex justify-between">
             <span className="text-slate-400">Payment Method</span>
             <span className="font-semibold uppercase text-white">
-              {completedOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : completedOrder.paymentMethod}
+              {completedOrder.paymentMethod === 'cod' ? 'Pay After Ready' : completedOrder.paymentMethod}
             </span>
           </div>
           <div className="flex justify-between">
@@ -244,7 +218,7 @@ export default function Checkout() {
         <div className="flex flex-col justify-center gap-3 sm:flex-row">
           <button
             type="button"
-            onClick={() => navigate('/account')}
+            onClick={() => navigate(`/track-order?order=${encodeURIComponent(completedOrder.orderNumber || '')}`)}
             className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-purple-600/25 transition hover:from-purple-500 hover:to-indigo-500"
           >
             Track Order
@@ -573,10 +547,6 @@ export default function Checkout() {
                 </div>
               )}
               <div className="flex justify-between text-slate-400">
-                <span>18% GST</span>
-                <span>₹{taxAmount.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-slate-400">
                 <span>{deliveryType === 'pickup' ? 'Studio Pickup' : 'Shipping'}</span>
                 <span className={shippingAmount === 0 ? 'font-bold text-emerald-400' : ''}>
                   {shippingAmount === 0 ? 'FREE' : `₹${shippingAmount}`}
@@ -603,16 +573,6 @@ export default function Checkout() {
               <CheckCircle2 className="h-4 w-4" />
               <span>{processing ? 'Placing Order...' : `Place Order • ₹${finalTotal.toFixed(2)}`}</span>
             </button>
-
-            <a
-              href={whatsappFallbackUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>Prefer WhatsApp? Order on Chat</span>
-            </a>
           </div>
         </div>
       </form>

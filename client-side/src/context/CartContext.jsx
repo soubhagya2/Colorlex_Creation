@@ -74,10 +74,9 @@ export const CartProvider = ({ children }) => {
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.calculatedPrice, 0);
   const discountAmount = coupon ? coupon.calculatedDiscount || 0 : 0;
-  const taxableAmount = Math.max(0, subtotal - discountAmount);
-  const taxAmount = taxableAmount * 0.18;
+  const netAmount = Math.max(0, subtotal - discountAmount);
   const shippingAmount = subtotal > 2000 || subtotal === 0 ? 0 : 150;
-  const finalTotal = taxableAmount + taxAmount + shippingAmount;
+  const finalTotal = netAmount + shippingAmount;
 
   return (
     <CartContext.Provider
@@ -92,7 +91,6 @@ export const CartProvider = ({ children }) => {
         removeCoupon,
         subtotal,
         discountAmount,
-        taxAmount,
         shippingAmount,
         finalTotal
       }}

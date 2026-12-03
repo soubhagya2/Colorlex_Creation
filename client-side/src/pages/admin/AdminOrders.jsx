@@ -132,7 +132,7 @@ export default function AdminOrders() {
               <th className="p-4">Order # & Date</th>
               <th className="p-4">Customer</th>
               <th className="p-4">Items Summary</th>
-              <th className="p-4">Total (GST inc)</th>
+              <th className="p-4">Total</th>
               <th className="p-4">Pipeline Status</th>
               <th className="p-4 text-right">Actions</th>
             </tr>

@@ -254,7 +254,7 @@ export default function Footer() {
               <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               <span>100% Quality Guaranteed</span>
             </div>
-            <div className="flex items-center gap-1.5" title="Secure online payments and GST invoicing">
+            <div className="flex items-center gap-1.5" title="Secure online payments and invoicing">
               <CreditCard className="h-4 w-4 text-purple-400" aria-hidden="true" />
               <span>Secure Payments &amp; Invoicing</span>
             </div>

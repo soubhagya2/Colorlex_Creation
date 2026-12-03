@@ -92,9 +92,8 @@ export const createOrder = async (req, res) => {
     }
 
     const shippingAmount = deliveryType === 'pickup' || totalAmount > 2000 ? 0 : 150;
-    const taxableAmount = Math.max(0, totalAmount - discountAmount);
-    const taxAmount = taxableAmount * 0.18;
-    const finalAmount = Math.max(0, taxableAmount + shippingAmount + taxAmount);
+    const netAmount = Math.max(0, totalAmount - discountAmount);
+    const finalAmount = Math.max(0, netAmount + shippingAmount);
 
     const orderNumber = 'CLX-' + Date.now().toString().substring(3) + Math.floor(Math.random() * 100);
 
@@ -105,7 +104,7 @@ export const createOrder = async (req, res) => {
       items: calculatedItems,
       totalAmount,
       discountAmount,
-      taxAmount,
+      taxAmount: 0,
       shippingAmount,
       finalAmount,
       couponCode: couponCode || '',
@@ -134,7 +133,10 @@ export const getUserOrders = async (req, res) => {
 
 export const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id)
+    const { id } = req.params;
+    const query = mongoose.Types.ObjectId.isValid(id) ? { _id: id } : { orderNumber: id };
+
+    const order = await Order.findOne(query)
       .populate('customer', 'name email phone')
       .populate('items.product', 'name images slug');
 
@@ -238,6 +240,89 @@ export const getOrderInvoice = async (req, res) => {
 
     const html = generateInvoiceHtml(order);
     return res.send(html);
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const trackOrder = async (req, res) => {
+  try {
+    const rawQuery = String(req.query.orderNumber || req.query.query || '').trim();
+    if (!rawQuery) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter an Order Number (e.g. CLX-...) or Tracking ID'
+      });
+    }
+
+    const escaped = rawQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const exactRegex = new RegExp(`^${escaped}$`, 'i');
+
+    const conditions = [
+      { orderNumber: exactRegex },
+      { 'trackingInfo.trackingNumber': exactRegex }
+    ];
+
+    if (mongoose.Types.ObjectId.isValid(rawQuery)) {
+      conditions.push({ _id: rawQuery });
+    }
+
+    const order = await Order.findOne({ $or: conditions })
+      .populate('customer', 'name')
+      .populate('items.product', 'name images slug');
+
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: `No order found matching "${rawQuery}". Please check your Order Number and try again.`
+      });
+    }
+
+    const rawName = order.customer?.name || order.guestInfo?.name || 'Valued Customer';
+    const firstName = rawName.trim().split(/\s+/)[0] || 'Valued Customer';
+
+    return res.json({
+      success: true,
+      data: {
+        _id: order._id,
+        orderNumber: order.orderNumber,
+        customerFirstName: firstName,
+        orderStatus: order.orderStatus,
+        paymentStatus: order.paymentStatus,
+        paymentMethod: order.paymentMethod,
+        totalAmount: order.totalAmount,
+        discountAmount: order.discountAmount,
+        shippingAmount: order.shippingAmount,
+        finalAmount: order.finalAmount,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        trackingInfo: {
+          carrier: order.trackingInfo?.carrier || '',
+          trackingNumber: order.trackingInfo?.trackingNumber || '',
+          shippedAt: order.trackingInfo?.shippedAt || null,
+          estimatedDelivery: order.trackingInfo?.estimatedDelivery || ''
+        },
+        shippingDestination: {
+          city: order.shippingAddress?.city || '',
+          state: order.shippingAddress?.state || '',
+          country: order.shippingAddress?.country || 'India'
+        },
+        items: (order.items || []).map((item) => ({
+          title: item.title,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          calculatedPrice: item.calculatedPrice,
+          variantSelections: {
+            size: item.variantSelections?.size || '',
+            material: item.variantSelections?.material || '',
+            finish: item.variantSelections?.finish || '',
+            turnaround: item.variantSelections?.turnaround || 'Standard'
+          },
+          productSlug: item.product?.slug || '',
+          image: item.product?.images?.[0] || ''
+        }))
+      }
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

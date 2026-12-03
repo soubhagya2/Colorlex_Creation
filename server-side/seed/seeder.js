@@ -1316,9 +1316,8 @@ const seedData = async () => {
     const frameProd = productDocs.find((p) => p.slug === 'photo-frame-printing');
     if (frameProd) {
       const subtotal = 598; // 2 × ₹299
-      const taxAmount = Number((subtotal * 0.18).toFixed(2));
       const shippingAmount = 150;
-      const finalAmount = Number((subtotal + taxAmount + shippingAmount).toFixed(2));
+      const finalAmount = Number((subtotal + shippingAmount).toFixed(2));
 
       await Order.create({
         orderNumber: 'CLX-001001',
@@ -1340,7 +1339,7 @@ const seedData = async () => {
         ],
         totalAmount: subtotal,
         discountAmount: 0,
-        taxAmount,
+        taxAmount: 0,
         shippingAmount,
         finalAmount,
         couponCode: '',

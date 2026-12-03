@@ -71,7 +71,7 @@ export default function AdminReports() {
             </div>
             <div>
               <h4 className="font-bold text-white text-sm">Full Sales Transaction Ledger</h4>
-              <p className="text-xs text-slate-400">Includes order numbers, customer emails, dates, line items count, status, and GST revenue figures.</p>
+              <p className="text-xs text-slate-400">Includes order numbers, customer emails, dates, line items count, status, and revenue figures.</p>
             </div>
           </div>
 

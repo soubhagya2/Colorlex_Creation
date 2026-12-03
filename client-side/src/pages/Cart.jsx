@@ -15,7 +15,6 @@ export default function Cart() {
     removeCoupon,
     subtotal,
     discountAmount,
-    taxAmount,
     shippingAmount,
     finalTotal,
   } = useCart();
@@ -207,10 +206,6 @@ export default function Cart() {
                   <span>-₹{discountAmount.toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-slate-400">
-                <span>18% GST</span>
-                <span>₹{taxAmount.toFixed(2)}</span>
-              </div>
               <div className="flex justify-between text-slate-400">
                 <span>Shipping</span>
                 <span>
