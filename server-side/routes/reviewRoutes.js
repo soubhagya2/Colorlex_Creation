@@ -3,11 +3,16 @@ import {
   getProductReviews,
   createProductReview,
   updateReview,
-  deleteReview
+  deleteReview,
+  getAdminReviews,
+  adminDeleteReview
 } from '../controllers/reviewController.js';
-import { protect, optionalProtect } from '../middleware/auth.js';
+import { protect, optionalProtect, staffOrAdmin } from '../middleware/auth.js';
 
 const router = express.Router();
+
+router.get('/admin', protect, staffOrAdmin, getAdminReviews);
+router.delete('/admin/:reviewId', protect, staffOrAdmin, adminDeleteReview);
 
 router.get('/product/:productIdentifier', optionalProtect, getProductReviews);
 router.post('/product/:productIdentifier', protect, createProductReview);

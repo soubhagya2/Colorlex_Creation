@@ -1,5 +1,7 @@
 import Order from '../models/Order.js';
+import Product from '../models/Product.js';
 import Review from '../models/Review.js';
+import User from '../models/User.js';
 import {
   findProductByIdentifier,
   getProductReviewSummary,
@@ -366,6 +368,131 @@ export const deleteReview = async (req, res) => {
         deletedId: reviewId,
         summary
       }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getAdminReviews = async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 15));
+    const ratingFilter = parseRatingInput(req.query.rating);
+    const sortKey = String(req.query.sort || 'newest').toLowerCase();
+    const search = String(req.query.search || '').trim();
+    const productId = String(req.query.productId || '').trim();
+
+    const sortMap = {
+      newest: { createdAt: -1 },
+      oldest: { createdAt: 1 },
+      highest: { rating: -1, createdAt: -1 },
+      lowest: { rating: 1, createdAt: -1 }
+    };
+    const sortOrder = sortMap[sortKey] || sortMap.newest;
+
+    const filter = {};
+    if (ratingFilter) {
+      filter.rating = ratingFilter;
+    }
+    if (productId && isValidObjectId(productId)) {
+      filter.product = productId;
+    }
+
+    if (search) {
+      const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const [matchedCustomers, matchedProducts] = await Promise.all([
+        User.find({ $or: [{ name: regex }, { email: regex }] }).select('_id').lean(),
+        Product.find({ $or: [{ name: regex }, { slug: regex }] }).select('_id').lean()
+      ]);
+
+      filter.$or = [
+        { comment: regex },
+        { customer: { $in: matchedCustomers.map((c) => c._id) } },
+        { product: { $in: matchedProducts.map((p) => p._id) } }
+      ];
+    }
+
+    const [totalItems, reviews, statsRows] = await Promise.all([
+      Review.countDocuments(filter),
+      Review.find(filter)
+        .populate('product', 'name slug baseImage')
+        .populate('customer', 'name email avatar')
+        .populate('order', 'orderNumber')
+        .sort(sortOrder)
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Review.aggregate([
+        {
+          $group: {
+            _id: '$rating',
+            count: { $sum: 1 }
+          }
+        }
+      ])
+    ]);
+
+    const distribution = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let totalReviews = 0;
+    let weightedSum = 0;
+    for (const row of statsRows) {
+      const star = Number(row._id);
+      const count = Number(row.count) || 0;
+      if (star >= 1 && star <= 5) {
+        distribution[star] = count;
+        totalReviews += count;
+        weightedSum += star * count;
+      }
+    }
+    const averageRating = totalReviews > 0 ? Number((weightedSum / totalReviews).toFixed(1)) : 0;
+
+    const totalPages = Math.ceil(totalItems / limit);
+
+    return res.json({
+      success: true,
+      data: {
+        reviews,
+        stats: {
+          totalReviews,
+          averageRating,
+          ratingDistribution: distribution
+        },
+        pagination: {
+          page,
+          limit,
+          totalItems,
+          totalPages,
+          hasPrevPage: page > 1,
+          hasNextPage: page < totalPages
+        }
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const adminDeleteReview = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+    if (!isValidObjectId(reviewId)) {
+      return res.status(400).json({ success: false, message: 'Invalid review ID' });
+    }
+
+    const review = await Review.findById(reviewId);
+    if (!review) {
+      return res.status(404).json({ success: false, message: 'Review not found' });
+    }
+
+    const productId = review.product;
+    await review.deleteOne();
+    await syncProductRatingStats(productId);
+
+    return res.json({
+      success: true,
+      message: 'Review removed and product rating updated.',
+      data: { deletedId: reviewId }
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

@@ -7,6 +7,7 @@ import {
   ShoppingBag,
   FileCheck,
   Users,
+  MessageSquare,
   Tag,
   Palette,
   BarChart3,
@@ -24,6 +25,7 @@ export default function AdminSidebar() {
     { label: 'Order Workflow', path: '/admin/orders', icon: ShoppingBag },
     { label: 'Design Proof Queue', path: '/admin/design-queue', icon: FileCheck },
     { label: 'Customer Roster', path: '/admin/customers', icon: Users },
+    { label: 'Customer Reviews', path: '/admin/reviews', icon: MessageSquare },
     { label: 'Coupons & Promos', path: '/admin/coupons', icon: Tag },
     { label: 'CMS Manager', path: '/admin/cms', icon: Palette },
     { label: 'Sales Reports', path: '/admin/reports', icon: BarChart3 }

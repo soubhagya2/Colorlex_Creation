@@ -30,6 +30,7 @@ import AdminCategories from './pages/admin/AdminCategories';
 import AdminOrders from './pages/admin/AdminOrders';
 import AdminDesignQueue from './pages/admin/AdminDesignQueue';
 import AdminCustomers from './pages/admin/AdminCustomers';
+import AdminReviews from './pages/admin/AdminReviews';
 import AdminCoupons from './pages/admin/AdminCoupons';
 import AdminCMS from './pages/admin/AdminCMS';
 import AdminReports from './pages/admin/AdminReports';
@@ -83,6 +84,7 @@ export default function App() {
         <Route path="orders" element={<AdminOrders />} />
         <Route path="design-queue" element={<AdminDesignQueue />} />
         <Route path="customers" element={<AdminCustomers />} />
+        <Route path="reviews" element={<AdminReviews />} />
         <Route path="coupons" element={<AdminCoupons />} />
         <Route path="cms" element={<AdminCMS />} />
         <Route path="reports" element={<AdminReports />} />
