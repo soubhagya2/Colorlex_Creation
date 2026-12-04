@@ -89,7 +89,13 @@ export const generateInvoiceHtml = (order) => {
             <strong>Shipping Address:</strong><br/>
             ${order.shippingAddress?.street || ''}, ${order.shippingAddress?.city || ''}<br/>
             ${order.shippingAddress?.state || ''} - ${order.shippingAddress?.zipCode || ''}<br/>
-            Payment Method: <strong>${(order.paymentMethod || 'Stripe').toUpperCase()}</strong> (${order.paymentStatus})
+            Payment Method: <strong>${
+              order.paymentMethod === 'razorpay'
+                ? 'PAID ONLINE'
+                : order.paymentMethod === 'cod'
+                ? 'PAY AFTER READY'
+                : (order.paymentMethod || 'ONLINE').toUpperCase()
+            }</strong> (${order.paymentStatus})
           </td>
         </tr>
       </table>
@@ -113,16 +119,16 @@ export const generateInvoiceHtml = (order) => {
         <table>
           <tr>
             <td>Subtotal:</td>
-            <td style="text-align: right;">₹${order.totalAmount.toFixed(2)}</td>
+            <td style="text-align: right;">₹${Number(order.totalAmount || 0).toFixed(2)}</td>
           </tr>
           ${
-            order.discountAmount > 0
-              ? `<tr><td>Discount:</td><td style="text-align: right; color: #dc2626;">-₹${order.discountAmount.toFixed(2)}</td></tr>`
+            Number(order.discountAmount || 0) > 0
+              ? `<tr><td>Coupon Discount${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}:</td><td style="text-align: right; color: #16a34a; font-weight: 600;">-₹${Number(order.discountAmount).toFixed(2)}</td></tr>`
               : ''
           }
           <tr>
             <td>Shipping:</td>
-            <td style="text-align: right;">₹${(order.shippingAmount || 0).toFixed(2)}</td>
+            <td style="text-align: right;">₹${Number(order.shippingAmount || 0).toFixed(2)}</td>
           </tr>
           <tr style="font-weight: bold; font-size: 18px; border-top: 1px solid #ccc; color: #7c3aed;">
             <td>Total Paid:</td>

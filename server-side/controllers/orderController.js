@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Coupon from '../models/Coupon.js';
@@ -21,95 +22,232 @@ const sanitizeOrderTotals = (order) => {
   return obj;
 };
 
+const computeOrderPricing = async ({ items, couponCode, deliveryType }) => {
+  const calculatedItems = [];
+  let totalAmount = 0;
+
+  for (const item of items) {
+    let product = null;
+    if (item.product && mongoose.Types.ObjectId.isValid(item.product)) {
+      product = await Product.findById(item.product);
+    }
+    if (!product && item.slug) {
+      product = await Product.findOne({ slug: item.slug });
+    }
+    if (!product) continue;
+
+    const calc = calculateProductPrice({
+      product,
+      selectedSize: item.variantSelections?.size,
+      selectedMaterial: item.variantSelections?.material,
+      selectedFinish: item.variantSelections?.finish,
+      selectedTurnaround: item.variantSelections?.turnaround,
+      quantity: item.quantity
+    });
+
+    const rawSel = item.variantSelections || {};
+    const ref = rawSel.referenceDesign;
+    const normalizedVariants = {
+      size: rawSel.size || '',
+      material: rawSel.material || '',
+      finish: rawSel.finish || '',
+      turnaround: rawSel.turnaround || 'Standard',
+      artworkMode: rawSel.artworkMode || '',
+      instructions: rawSel.instructions || '',
+      ...(ref && ref.imageUrl
+        ? {
+            referenceDesign: {
+              id: String(ref.id || ''),
+              title: String(ref.title || '').trim(),
+              imageUrl: String(ref.imageUrl).trim(),
+              tag: String(ref.tag || '').trim()
+            }
+          }
+        : {})
+    };
+
+    calculatedItems.push({
+      product: product._id,
+      title: product.name,
+      variantSelections: normalizedVariants,
+      quantity: item.quantity,
+      unitPrice: calc.finalUnitPrice,
+      calculatedPrice: calc.totalPrice,
+      artworkUrl: item.artworkUrl || '',
+      designRequestId: item.designRequestId || null
+    });
+
+    totalAmount += calc.totalPrice;
+  }
+
+  let discountAmount = 0;
+  let appliedCouponCode = '';
+  let appliedCouponDoc = null;
+
+  if (couponCode && String(couponCode).trim()) {
+    const normalizedCode = String(couponCode).trim().toUpperCase();
+    const coupon = await Coupon.findOne({ code: normalizedCode, isActive: true });
+    const withinUsageLimit = !coupon?.usageLimit || coupon.usedCount < coupon.usageLimit;
+    if (
+      coupon &&
+      new Date() <= new Date(coupon.validUntil) &&
+      totalAmount >= coupon.minOrderAmount &&
+      withinUsageLimit
+    ) {
+      if (coupon.discountType === 'percentage') {
+        discountAmount = (totalAmount * coupon.discountValue) / 100;
+        if (coupon.maxDiscount > 0 && discountAmount > coupon.maxDiscount) {
+          discountAmount = coupon.maxDiscount;
+        }
+      } else {
+        discountAmount = coupon.discountValue;
+      }
+      discountAmount = Math.min(totalAmount, Number(discountAmount.toFixed(2)));
+      appliedCouponCode = coupon.code;
+      appliedCouponDoc = coupon;
+    }
+  }
+
+  const shippingAmount = deliveryType === 'pickup' || totalAmount > 2000 ? 0 : 150;
+  const netAmount = Math.max(0, totalAmount - discountAmount);
+  const finalAmount = Math.max(0, netAmount + shippingAmount);
+
+  return {
+    calculatedItems,
+    totalAmount,
+    discountAmount,
+    appliedCouponCode,
+    appliedCouponDoc,
+    shippingAmount,
+    finalAmount
+  };
+};
+
+export const createRazorpayOrder = async (req, res) => {
+  try {
+    const { items, couponCode, deliveryType } = req.body;
+    if (!items || items.length === 0) {
+      return res.status(400).json({ success: false, message: 'Cart items cannot be empty' });
+    }
+
+    const pricing = await computeOrderPricing({ items, couponCode, deliveryType });
+    if (pricing.calculatedItems.length === 0) {
+      return res.status(400).json({ success: false, message: 'Selected products could not be found. Please refresh and try again.' });
+    }
+
+    const amountInPaise = Math.round(pricing.finalAmount * 100);
+    if (amountInPaise <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid order amount for online payment' });
+    }
+
+    const keyId = process.env.RAZORPAY_KEY_ID || '';
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+
+    if (!keyId || !keySecret) {
+      return res.json({
+        success: true,
+        data: {
+          configured: false,
+          amount: amountInPaise,
+          currency: 'INR',
+          keyId
+        }
+      });
+    }
+
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        amount: amountInPaise,
+        currency: 'INR',
+        receipt: `clx_${Date.now()}`
+      })
+    });
+
+    const rzpData = await rzpRes.json();
+    if (!rzpRes.ok) {
+      return res.status(rzpRes.status).json({
+        success: false,
+        message: rzpData?.error?.description || 'Failed to initialize Razorpay order'
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        configured: true,
+        orderId: rzpData.id,
+        amount: rzpData.amount,
+        currency: rzpData.currency,
+        keyId
+      }
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const createOrder = async (req, res) => {
   try {
-    const { items, shippingAddress, paymentMethod, couponCode, guestInfo, deliveryType } = req.body;
+    const { items, shippingAddress, paymentMethod, couponCode, guestInfo, deliveryType, razorpayPayment } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ success: false, message: 'Cart items cannot be empty' });
     }
 
-    let calculatedItems = [];
-    let totalAmount = 0;
-
-    for (const item of items) {
-      let product = null;
-      if (item.product && mongoose.Types.ObjectId.isValid(item.product)) {
-        product = await Product.findById(item.product);
-      }
-      if (!product && item.slug) {
-        product = await Product.findOne({ slug: item.slug });
-      }
-      if (!product) continue;
-
-      const calc = calculateProductPrice({
-        product,
-        selectedSize: item.variantSelections?.size,
-        selectedMaterial: item.variantSelections?.material,
-        selectedFinish: item.variantSelections?.finish,
-        selectedTurnaround: item.variantSelections?.turnaround,
-        quantity: item.quantity
-      });
-
-      const rawSel = item.variantSelections || {};
-      const ref = rawSel.referenceDesign;
-      const normalizedVariants = {
-        size: rawSel.size || '',
-        material: rawSel.material || '',
-        finish: rawSel.finish || '',
-        turnaround: rawSel.turnaround || 'Standard',
-        artworkMode: rawSel.artworkMode || '',
-        instructions: rawSel.instructions || '',
-        ...(ref && ref.imageUrl
-          ? {
-              referenceDesign: {
-                id: String(ref.id || ''),
-                title: String(ref.title || '').trim(),
-                imageUrl: String(ref.imageUrl).trim(),
-                tag: String(ref.tag || '').trim()
-              }
-            }
-          : {})
-      };
-
-      calculatedItems.push({
-        product: product._id,
-        title: product.name,
-        variantSelections: normalizedVariants,
-        quantity: item.quantity,
-        unitPrice: calc.finalUnitPrice,
-        calculatedPrice: calc.totalPrice,
-        artworkUrl: item.artworkUrl || '',
-        designRequestId: item.designRequestId || null
-      });
-
-      totalAmount += calc.totalPrice;
-    }
+    const {
+      calculatedItems,
+      totalAmount,
+      discountAmount,
+      appliedCouponCode,
+      appliedCouponDoc,
+      shippingAmount,
+      finalAmount
+    } = await computeOrderPricing({ items, couponCode, deliveryType });
 
     if (calculatedItems.length === 0) {
       return res.status(400).json({ success: false, message: 'Selected products could not be found. Please refresh and try again.' });
     }
 
-    let discountAmount = 0;
-    if (couponCode) {
-      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase(), isActive: true });
-      if (coupon && new Date() <= new Date(coupon.validUntil) && totalAmount >= coupon.minOrderAmount) {
-        if (coupon.discountType === 'percentage') {
-          discountAmount = (totalAmount * coupon.discountValue) / 100;
-          if (coupon.maxDiscount > 0 && discountAmount > coupon.maxDiscount) {
-            discountAmount = coupon.maxDiscount;
-          }
-        } else {
-          discountAmount = coupon.discountValue;
-        }
-        coupon.usedCount += 1;
-        await coupon.save();
+    let paymentDetails = {
+      razorpayOrderId: '',
+      razorpayPaymentId: '',
+      razorpaySignature: ''
+    };
+
+    if (paymentMethod === 'razorpay') {
+      if (!razorpayPayment?.razorpay_payment_id) {
+        return res.status(400).json({ success: false, message: 'Razorpay payment ID is required' });
       }
+
+      const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+      if (keySecret && razorpayPayment.razorpay_order_id && razorpayPayment.razorpay_signature) {
+        const expectedSignature = crypto
+          .createHmac('sha256', keySecret)
+          .update(`${razorpayPayment.razorpay_order_id}|${razorpayPayment.razorpay_payment_id}`)
+          .digest('hex');
+
+        if (expectedSignature !== razorpayPayment.razorpay_signature) {
+          return res.status(400).json({ success: false, message: 'Payment signature verification failed' });
+        }
+      }
+
+      paymentDetails = {
+        razorpayOrderId: String(razorpayPayment.razorpay_order_id || ''),
+        razorpayPaymentId: String(razorpayPayment.razorpay_payment_id || ''),
+        razorpaySignature: String(razorpayPayment.razorpay_signature || '')
+      };
     }
 
-    const shippingAmount = deliveryType === 'pickup' || totalAmount > 2000 ? 0 : 150;
-    const netAmount = Math.max(0, totalAmount - discountAmount);
-    const finalAmount = Math.max(0, netAmount + shippingAmount);
+    if (appliedCouponDoc) {
+      appliedCouponDoc.usedCount += 1;
+      await appliedCouponDoc.save();
+    }
 
     const orderNumber = 'CLX-' + Date.now().toString().substring(3) + Math.floor(Math.random() * 100);
 
@@ -123,10 +261,11 @@ export const createOrder = async (req, res) => {
       taxAmount: 0,
       shippingAmount,
       finalAmount,
-      couponCode: couponCode || '',
+      couponCode: appliedCouponCode,
       shippingAddress,
-      paymentMethod: paymentMethod || 'stripe_mock',
+      paymentMethod: paymentMethod || 'razorpay',
       paymentStatus: paymentMethod === 'cod' ? 'pending' : 'paid',
+      paymentDetails,
       orderStatus: 'Pending'
     });
 
@@ -222,6 +361,33 @@ export const updateOrderStatus = async (req, res) => {
       success: true,
       message: `Order status updated to ${status}`,
       data: order
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const updatePaymentStatus = async (req, res) => {
+  try {
+    const { paymentStatus } = req.body;
+    const allowedPaymentStatuses = ['pending', 'paid', 'failed'];
+
+    if (!allowedPaymentStatuses.includes(paymentStatus)) {
+      return res.status(400).json({ success: false, message: 'Invalid payment status' });
+    }
+
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    order.paymentStatus = paymentStatus;
+    await order.save();
+
+    return res.json({
+      success: true,
+      message: `Payment marked as ${paymentStatus}`,
+      data: sanitizeOrderTotals(order)
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

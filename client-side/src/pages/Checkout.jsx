@@ -4,9 +4,9 @@ import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
+  FileText,
   MapPin,
   ShoppingBag,
-  Smartphone,
   Tag,
   Truck,
   User,
@@ -14,28 +14,32 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { apiFetch, getMediaUrl } from '../services/api';
+import { API_BASE_URL, apiFetch, getMediaUrl } from '../services/api';
 
 const PAYMENT_OPTIONS = [
+  {
+    value: 'razorpay',
+    title: 'Pay Now',
+    sub: 'Pay securely via Razorpay (UPI, Cards, Netbanking)',
+    icon: CreditCard,
+  },
   {
     value: 'cod',
     title: 'Pay After Ready',
     sub: 'Pay when your order is ready for delivery or pickup',
     icon: Wallet,
   },
-  {
-    value: 'upi',
-    title: 'UPI (GPay / PhonePe / Paytm)',
-    sub: 'Fast payment via any UPI app',
-    icon: Smartphone,
-  },
-  {
-    value: 'razorpay_mock',
-    title: 'Card / Netbanking',
-    sub: 'Credit, debit card or bank transfer',
-    icon: CreditCard,
-  },
 ];
+
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 
 const STUDIO_ADDRESS = {
   street: 'Studio Pickup — Kantabania, Genguti, Kuruda',
@@ -86,10 +90,9 @@ export default function Checkout() {
     zipCode: user?.addresses?.[0]?.zipCode || saved?.zipCode || '',
     country: 'India',
   });
-  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [paymentMethod, setPaymentMethod] = useState('razorpay');
 
   // Promo code state (works for both Cart and Instant Order)
-  const [showPromo, setShowPromo] = useState(Boolean(cartCoupon && !directItem));
   const [promoCode, setPromoCode] = useState('');
   const [directCoupon, setDirectCoupon] = useState(null);
   const [promoError, setPromoError] = useState('');
@@ -101,7 +104,7 @@ export default function Checkout() {
 
   const activeCoupon = directItem ? directCoupon : cartCoupon;
   const subtotal = orderItems.reduce((sum, item) => sum + (item.calculatedPrice || 0), 0);
-  const discountAmount = activeCoupon?.calculatedDiscount || 0;
+  const discountAmount = Math.min(subtotal, activeCoupon?.calculatedDiscount || 0);
   const netAmount = Math.max(0, subtotal - discountAmount);
   const shippingAmount = deliveryType === 'pickup' || subtotal > 2000 || subtotal === 0 ? 0 : 150;
   const finalTotal = Math.max(0, netAmount + shippingAmount);
@@ -160,31 +163,132 @@ export default function Checkout() {
       // ignore storage errors
     }
 
-    try {
-      const payload = {
-        items: orderItems,
-        shippingAddress: addressPayload,
-        deliveryType,
-        paymentMethod,
-        couponCode: activeCoupon?.code || '',
-        guestInfo: user ? undefined : contactInfo,
-      };
-      const res = await apiFetch('/orders', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-      if (res.success) {
-        setCompletedOrder(res.data);
-        if (!directItem) clearCart();
+    const basePayload = {
+      items: orderItems,
+      shippingAddress: addressPayload,
+      deliveryType,
+      paymentMethod,
+      couponCode: activeCoupon?.code || '',
+      guestInfo: user ? undefined : contactInfo,
+    };
+
+    if (paymentMethod === 'cod') {
+      try {
+        const res = await apiFetch('/orders', {
+          method: 'POST',
+          body: JSON.stringify(basePayload),
+        });
+        if (res.success) {
+          setCompletedOrder(res.data);
+          if (!directItem) clearCart();
+        }
+      } catch (err) {
+        setError(err.message || 'Could not place order. Please try again.');
+      } finally {
+        setProcessing(false);
       }
+      return;
+    }
+
+    try {
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        throw new Error('Razorpay payment gateway failed to load. Please check your connection.');
+      }
+
+      let rzpKey = import.meta.env.VITE_RAZORPAY_KEY_ID || '';
+      let rzpAmount = Math.round(finalTotal * 100);
+      let rzpCurrency = 'INR';
+      let rzpOrderId = '';
+
+      try {
+        const rzpOrderRes = await apiFetch('/orders/razorpay/create-order', {
+          method: 'POST',
+          body: JSON.stringify({
+            items: orderItems,
+            couponCode: activeCoupon?.code || '',
+            deliveryType,
+          }),
+        });
+        if (rzpOrderRes?.success && rzpOrderRes.data) {
+          rzpKey = rzpOrderRes.data.keyId || rzpKey;
+          rzpAmount = rzpOrderRes.data.amount || rzpAmount;
+          rzpCurrency = rzpOrderRes.data.currency || rzpCurrency;
+          rzpOrderId = rzpOrderRes.data.orderId || '';
+        }
+      } catch (rzpErr) {
+        const isMissingRoute =
+          rzpErr?.status === 404 || /cannot post \/api\/orders\/razorpay\/create-order/i.test(rzpErr?.message || '');
+        if (!isMissingRoute) {
+          throw rzpErr;
+        }
+      }
+
+      if (!rzpKey) {
+        throw new Error('Razorpay Key ID is not configured.');
+      }
+
+      const rzp = new window.Razorpay({
+        key: rzpKey,
+        amount: rzpAmount,
+        currency: rzpCurrency,
+        ...(rzpOrderId ? { order_id: rzpOrderId } : {}),
+        name: 'ColorLex Creation',
+        description: `Order for ${orderItems.length} ${orderItems.length === 1 ? 'item' : 'items'}`,
+        prefill: {
+          name: user?.name || contactInfo.name || '',
+          email: user?.email || contactInfo.email || '',
+          contact: user?.phone || contactInfo.phone || '',
+        },
+        theme: { color: '#9333ea' },
+        handler: async (response) => {
+          try {
+            const res = await apiFetch('/orders', {
+              method: 'POST',
+              body: JSON.stringify({
+                ...basePayload,
+                razorpayPayment: response,
+              }),
+            });
+            if (res.success) {
+              setCompletedOrder(res.data);
+              if (!directItem) clearCart();
+            }
+          } catch (err) {
+            setError(err.message || 'Payment succeeded, but could not finalize order. Please contact support.');
+          } finally {
+            setProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setProcessing(false);
+            setError('Payment cancelled. You can retry or choose Pay After Ready.');
+          },
+        },
+      });
+
+      rzp.on('payment.failed', (resp) => {
+        setProcessing(false);
+        setError(resp?.error?.description || 'Payment failed. Please try again.');
+      });
+
+      rzp.open();
     } catch (err) {
-      setError(err.message || 'Could not place order. Please try again.');
-    } finally {
+      setError(err.message || 'Could not initiate Razorpay payment. Please try again.');
       setProcessing(false);
     }
   };
 
   if (completedOrder) {
+    const orderSubtotal = Number(completedOrder.totalAmount || 0);
+    const orderDiscount = Number(completedOrder.discountAmount || 0);
+    const orderShipping = Number(completedOrder.shippingAmount || 0);
+    const orderFinalTotal =
+      completedOrder.totalAmount != null
+        ? Math.max(0, orderSubtotal - orderDiscount + orderShipping)
+        : Number(completedOrder.finalAmount || 0);
+
     return (
       <div className="mx-auto max-w-xl px-4 py-12 text-center space-y-6">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
@@ -200,15 +304,35 @@ export default function Checkout() {
 
         <div className="space-y-2.5 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 text-left text-xs">
           <div className="flex justify-between">
-            <span className="text-slate-400">Total Amount</span>
-            <span className="font-bold text-emerald-400">
-              ₹{(completedOrder.totalAmount != null ? Math.max(0, Number(completedOrder.totalAmount || 0) - Number(completedOrder.discountAmount || 0) + Number(completedOrder.shippingAmount || 0)) : Number(completedOrder.finalAmount || 0)).toFixed(2)}
+            <span className="text-slate-400">Subtotal</span>
+            <span className="font-semibold text-slate-200">₹{orderSubtotal.toFixed(2)}</span>
+          </div>
+          {orderDiscount > 0 && (
+            <div className="flex justify-between text-emerald-400">
+              <span>
+                Coupon Discount{completedOrder.couponCode ? ` (${completedOrder.couponCode})` : ''}
+              </span>
+              <span className="font-bold">-₹{orderDiscount.toFixed(2)}</span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span className="text-slate-400">Shipping</span>
+            <span className="font-semibold text-slate-200">
+              {orderShipping === 0 ? 'FREE' : `₹${orderShipping.toFixed(2)}`}
             </span>
+          </div>
+          <div className="flex justify-between border-t border-slate-800 pt-2">
+            <span className="font-semibold text-slate-300">Total Amount</span>
+            <span className="font-bold text-emerald-400">₹{orderFinalTotal.toFixed(2)}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Payment Method</span>
             <span className="font-semibold uppercase text-white">
-              {completedOrder.paymentMethod === 'cod' ? 'Pay After Ready' : completedOrder.paymentMethod}
+              {completedOrder.paymentMethod === 'cod'
+                ? 'Pay After Ready'
+                : completedOrder.paymentMethod === 'razorpay'
+                ? 'Paid Online'
+                : completedOrder.paymentMethod}
             </span>
           </div>
           <div className="flex justify-between">
@@ -224,6 +348,14 @@ export default function Checkout() {
             className="rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-purple-600/25 transition hover:from-purple-500 hover:to-indigo-500"
           >
             Track Order
+          </button>
+          <button
+            type="button"
+            onClick={() => window.open(`${API_BASE_URL}/orders/${completedOrder._id}/invoice`, '_blank')}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-600/15 px-6 py-3 text-sm font-bold text-purple-200 transition hover:bg-purple-600/25"
+          >
+            <FileText className="h-4 w-4" />
+            <span>View Invoice</span>
           </button>
           <Link
             to="/catalog"
@@ -492,47 +624,51 @@ export default function Checkout() {
               ))}
             </div>
 
-            {/* Optional Promo Code */}
-            <div className="border-t border-slate-800 pt-3">
+            {/* Coupon / Promo Code */}
+            <div className="border-t border-slate-800 pt-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <Tag className="h-3.5 w-3.5 text-purple-400" />
+                <span>Coupon / Promo Code</span>
+              </div>
               {activeCoupon ? (
                 <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                   <span>
-                    Code <strong>{activeCoupon.code}</strong> (-₹{discountAmount.toFixed(2)})
+                    Code <strong>{activeCoupon.code}</strong> applied (-₹{discountAmount.toFixed(2)})
                   </span>
                   <button type="button" onClick={handleRemovePromo} className="font-bold text-rose-400 hover:underline">
                     Remove
                   </button>
                 </div>
-              ) : showPromo ? (
+              ) : (
                 <div className="space-y-1.5">
                   <div className="flex gap-2">
                     <input
                       type="text"
                       value={promoCode}
-                      onChange={(e) => setPromoCode(e.target.value)}
-                      placeholder="Promo code (e.g. COLORLEX15)"
+                      onChange={(e) => {
+                        setPromoCode(e.target.value);
+                        if (promoError) setPromoError('');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleApplyPromo(e);
+                        }
+                      }}
+                      placeholder="Enter coupon code"
                       className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs uppercase text-white placeholder-slate-500 focus:border-purple-500 focus:outline-none"
                     />
                     <button
                       type="button"
-                      disabled={applyingPromo}
+                      disabled={applyingPromo || !promoCode.trim()}
                       onClick={handleApplyPromo}
-                      className="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-600 disabled:opacity-50"
+                      className="rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-500 disabled:opacity-50"
                     >
                       {applyingPromo ? '...' : 'Apply'}
                     </button>
                   </div>
                   {promoError && <p className="text-[11px] text-rose-400">{promoError}</p>}
                 </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowPromo(true)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-400 hover:text-purple-300"
-                >
-                  <Tag className="h-3.5 w-3.5" />
-                  <span>Have a promo code?</span>
-                </button>
               )}
             </div>
 
@@ -544,7 +680,7 @@ export default function Checkout() {
               </div>
               {discountAmount > 0 && (
                 <div className="flex justify-between font-semibold text-emerald-400">
-                  <span>Promo Discount</span>
+                  <span>Coupon Discount ({activeCoupon?.code})</span>
                   <span>-₹{discountAmount.toFixed(2)}</span>
                 </div>
               )}
@@ -573,7 +709,13 @@ export default function Checkout() {
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-purple-600/25 transition hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>{processing ? 'Placing Order...' : `Place Order • ₹${finalTotal.toFixed(2)}`}</span>
+              <span>
+                {processing
+                  ? paymentMethod === 'razorpay'
+                    ? 'Processing Payment...'
+                    : 'Placing Order...'
+                  : `${paymentMethod === 'razorpay' ? 'Pay Now' : 'Place Order'} • ₹${finalTotal.toFixed(2)}`}
+              </span>
             </button>
           </div>
         </div>

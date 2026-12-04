@@ -23,25 +23,27 @@ export const validateCoupon = async (req, res) => {
       return res.status(400).json({ success: false, message: 'This coupon code has expired' });
     }
 
-    if (cartTotal && cartTotal < coupon.minOrderAmount) {
+    const total = Number(cartTotal) || 0;
+    if (total < coupon.minOrderAmount) {
       return res
         .status(400)
         .json({ success: false, message: `Minimum order amount for this coupon is ₹${coupon.minOrderAmount}` });
     }
 
-    if (coupon.usedCount >= coupon.usageLimit) {
+    if (coupon.usageLimit > 0 && coupon.usedCount >= coupon.usageLimit) {
       return res.status(400).json({ success: false, message: 'Coupon limit reached' });
     }
 
     let discountAmount = 0;
     if (coupon.discountType === 'percentage') {
-      discountAmount = (cartTotal * coupon.discountValue) / 100;
+      discountAmount = (total * coupon.discountValue) / 100;
       if (coupon.maxDiscount > 0 && discountAmount > coupon.maxDiscount) {
         discountAmount = coupon.maxDiscount;
       }
     } else {
       discountAmount = coupon.discountValue;
     }
+    discountAmount = Math.min(total, Number(discountAmount.toFixed(2)));
 
     return res.json({
       success: true,

@@ -185,7 +185,18 @@ export default function AdminOrders() {
                   </td>
                   <td className="p-4 font-black text-white">
                     ₹{(o.totalAmount != null ? Math.max(0, Number(o.totalAmount || 0) - Number(o.discountAmount || 0) + Number(o.shippingAmount || 0)) : Number(o.finalAmount || 0)).toFixed(2)}
-                    <span className="block text-[10px] uppercase font-bold text-emerald-400">{o.paymentStatus}</span>
+                    <span
+                      className={`block text-[10px] uppercase font-bold ${
+                        o.paymentStatus === 'paid'
+                          ? 'text-emerald-400'
+                          : o.paymentStatus === 'failed'
+                          ? 'text-rose-400'
+                          : 'text-amber-400'
+                      }`}
+                    >
+                      {o.paymentStatus === 'pending' ? 'DUE' : o.paymentStatus} •{' '}
+                      {o.paymentMethod === 'razorpay' ? 'Paid Online' : o.paymentMethod === 'cod' ? 'Pay After Ready' : o.paymentMethod}
+                    </span>
                   </td>
                   <td className="p-4">
                     <select
@@ -313,6 +324,60 @@ export default function AdminOrders() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="rounded-xl bg-slate-950 border border-slate-800 p-4 mb-4 space-y-1.5 text-xs">
+              <div className="flex justify-between text-slate-400">
+                <span>Subtotal</span>
+                <span>₹{Number(selectedOrder.totalAmount || 0).toFixed(2)}</span>
+              </div>
+              {Number(selectedOrder.discountAmount || 0) > 0 && (
+                <div className="flex justify-between font-semibold text-emerald-400">
+                  <span>
+                    Coupon Discount{selectedOrder.couponCode ? ` (${selectedOrder.couponCode})` : ''}
+                  </span>
+                  <span>-₹{Number(selectedOrder.discountAmount).toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-slate-400">
+                <span>Shipping</span>
+                <span>₹{Number(selectedOrder.shippingAmount || 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between border-t border-slate-800 pt-2 text-sm font-black text-white">
+                <span>Final Total</span>
+                <span className="text-purple-300">
+                  ₹{(selectedOrder.totalAmount != null ? Math.max(0, Number(selectedOrder.totalAmount || 0) - Number(selectedOrder.discountAmount || 0) + Number(selectedOrder.shippingAmount || 0)) : Number(selectedOrder.finalAmount || 0)).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between pt-1 text-slate-400">
+                <span>Payment</span>
+                <span className="font-semibold text-white">
+                  {selectedOrder.paymentMethod === 'razorpay'
+                    ? 'Paid Online'
+                    : selectedOrder.paymentMethod === 'cod'
+                    ? 'Pay After Ready'
+                    : selectedOrder.paymentMethod}{' '}
+                  (
+                  <span
+                    className={
+                      selectedOrder.paymentStatus === 'paid'
+                        ? 'text-emerald-400 uppercase font-bold'
+                        : selectedOrder.paymentStatus === 'failed'
+                        ? 'text-rose-400 uppercase font-bold'
+                        : 'text-amber-400 uppercase font-bold'
+                    }
+                  >
+                    {selectedOrder.paymentStatus === 'pending' ? 'DUE' : selectedOrder.paymentStatus}
+                  </span>
+                  )
+                </span>
+              </div>
+              {selectedOrder.paymentDetails?.razorpayPaymentId && (
+                <div className="flex justify-between text-slate-400">
+                  <span>Razorpay Payment ID</span>
+                  <span className="font-mono text-purple-300">{selectedOrder.paymentDetails.razorpayPaymentId}</span>
+                </div>
+              )}
             </div>
 
             <div className="flex justify-end border-t border-slate-800 pt-4">
