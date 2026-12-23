@@ -17,7 +17,9 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['super_admin', 'staff', 'customer'], default: 'customer' },
     phone: { type: String, default: '' },
     addresses: [addressSchema],
-    avatar: { type: String, default: '' }
+    avatar: { type: String, default: '' },
+    resetPasswordOtp: { type: String, default: null },
+    resetPasswordExpires: { type: Date, default: null }
   },
   { timestamps: true }
 );
