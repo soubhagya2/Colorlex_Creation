@@ -6,7 +6,7 @@ import { exportSalesToCsv } from '../utils/salesExporter.js';
 
 export const getDashboardAnalytics = async (req, res) => {
   try {
-    const orders = await Order.find().populate('customer', 'name email').sort({ createdAt: -1 });
+    const orders = await Order.find({ isDeleted: { $ne: true } }).populate('customer', 'name email').sort({ createdAt: -1 });
     const customersCount = await User.countDocuments({ role: 'customer' });
     const pendingProofsCount = await DesignRequest.countDocuments({ status: 'pending_proof' });
     const totalProductsCount = await Product.countDocuments();
@@ -82,7 +82,7 @@ export const getDashboardAnalytics = async (req, res) => {
 
 export const exportSalesReport = async (req, res) => {
   try {
-    const orders = await Order.find().populate('customer', 'name email').sort({ createdAt: -1 });
+    const orders = await Order.find({ isDeleted: { $ne: true } }).populate('customer', 'name email').sort({ createdAt: -1 });
     const csvData = exportSalesToCsv(orders);
 
     res.setHeader('Content-Type', 'text/csv');

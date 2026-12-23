@@ -241,3 +241,28 @@ export const resetPassword = async (req, res) => {
     return res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const syncUserCart = async (req, res) => {
+  try {
+    const rawItems = Array.isArray(req.body.items) ? req.body.items : [];
+    const sanitizedItems = rawItems
+      .filter((item) => item && item.title)
+      .slice(0, 30)
+      .map((item) => ({
+        product: String(item.product || ''),
+        title: String(item.title || 'Custom Print'),
+        quantity: Math.max(1, Number(item.quantity || 1)),
+        calculatedPrice: Math.max(0, Number(item.calculatedPrice || 0))
+      }));
+
+    await User.findByIdAndUpdate(req.user._id, {
+      cartItems: sanitizedItems,
+      cartUpdatedAt: sanitizedItems.length > 0 ? new Date() : null,
+      cartReminderSentAt: null
+    });
+
+    return res.json({ success: true, count: sanitizedItems.length });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};

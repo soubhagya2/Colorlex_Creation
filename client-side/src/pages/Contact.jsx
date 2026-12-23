@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Phone, Mail, MapPin, CheckCircle2 } from 'lucide-react';
+import { Phone, Mail, MapPin, CheckCircle2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch } from '../services/api';
 
 const PHONE = '+91 77352 49873';
 const PHONE_LINK = 'tel:+917735249873';
@@ -23,20 +25,33 @@ export default function Contact() {
   const [form, setForm] = useState(emptyForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await apiFetch('/contact', {
+        method: 'POST',
+        body: JSON.stringify(form)
+      });
+      toast.success(res.message || 'Your enquiry has been sent!');
       setSent(true);
-    }, 600);
+    } catch (err) {
+      const msg = err.message || 'Failed to send enquiry. Please try again.';
+      setError(msg);
+      toast.error('Failed to send message', { description: msg });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleReset = () => {
     setForm(emptyForm);
+    setError('');
     setSent(false);
   };
 
@@ -141,6 +156,13 @@ export default function Contact() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <h2 className="text-xl font-bold text-white">Send us a message</h2>
+
+                {error && (
+                  <div className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{error}</span>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <input

@@ -15,6 +15,8 @@ import cmsRoutes from './routes/cmsRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import contactRoutes from './routes/contactRoutes.js';
+import { startCartReminderJob } from './utils/cartReminderJob.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,6 +77,7 @@ app.use('/api/cms', cmsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/contact', contactRoutes);
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
@@ -118,6 +121,7 @@ if (!MONGO_URI) {
     })
     .then(() => {
       console.log('✅ Connected to MongoDB database successfully');
+      startCartReminderJob();
     })
     .catch(err => {
       console.error('❌ MongoDB Connection Error:', err.message);

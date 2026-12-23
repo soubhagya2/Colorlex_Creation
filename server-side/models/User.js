@@ -19,7 +19,17 @@ const userSchema = new mongoose.Schema(
     addresses: [addressSchema],
     avatar: { type: String, default: '' },
     resetPasswordOtp: { type: String, default: null },
-    resetPasswordExpires: { type: Date, default: null }
+    resetPasswordExpires: { type: Date, default: null },
+    cartItems: [
+      {
+        product: { type: String, default: '' },
+        title: { type: String, default: '' },
+        quantity: { type: Number, default: 1 },
+        calculatedPrice: { type: Number, default: 0 }
+      }
+    ],
+    cartUpdatedAt: { type: Date, default: null },
+    cartReminderSentAt: { type: Date, default: null }
   },
   { timestamps: true }
 );

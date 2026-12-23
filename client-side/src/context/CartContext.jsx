@@ -12,6 +12,25 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem('colorlex_cart', JSON.stringify(cartItems));
+
+    const token = localStorage.getItem('colorlex_token');
+    if (!token) return;
+
+    const timer = setTimeout(() => {
+      apiFetch('/auth/cart', {
+        method: 'PUT',
+        body: JSON.stringify({
+          items: cartItems.map((item) => ({
+            product: item.product,
+            title: item.title,
+            quantity: item.quantity,
+            calculatedPrice: item.calculatedPrice
+          }))
+        })
+      }).catch(() => {});
+    }, 1500);
+
+    return () => clearTimeout(timer);
   }, [cartItems]);
 
   const addToCart = (newItem) => {

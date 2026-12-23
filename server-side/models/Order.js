@@ -69,7 +69,10 @@ const orderSchema = new mongoose.Schema(
       shippedAt: { type: Date, default: null },
       estimatedDelivery: { type: String, default: '' }
     },
-    invoiceUrl: { type: String, default: '' }
+    invoiceUrl: { type: String, default: '' },
+    isDeleted: { type: Boolean, default: false, index: true },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }
   },
   { timestamps: true }
 );
