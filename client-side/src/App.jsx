@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import Layout from './components/Layout';
+import ScrollToTop from './components/ScrollToTop';
 import AdminLayout from './components/admin/AdminLayout';
 
 // Storefront pages
@@ -40,6 +41,7 @@ import AdminReports from './pages/admin/AdminReports';
 export default function App() {
   return (
     <>
+      <ScrollToTop />
       <Toaster
         position="top-right"
         theme="dark"

@@ -7,14 +7,14 @@ import mugImg from '../assets/images/Mug.png';
 const WHATSAPP_NUMBER = '917735249873';
 
 const PRODUCTS = [
-  { id: 'visiting-card', name: 'Visiting Cards', tag: 'From ₹150', image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=500&q=80' },
-  { id: 'custom-mugs', name: 'Custom Mugs', tag: 'From ₹199', image: mugImg },
-  { id: 't-shirts', name: 'T-Shirts', tag: 'From ₹299', image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=500&q=80' },
-  { id: 'photo-frames', name: 'Photo Frames', tag: 'From ₹349', image: photoFrameImg },
-  { id: 'flyers-brochures', name: 'Flyers & Brochures', tag: 'From ₹240', image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=500&q=80' },
-  { id: 'banners-flex', name: 'Banners & Flex', tag: 'From ₹180', image: 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=crop&w=500&q=80' },
-  { id: 'stickers-labels', name: 'Stickers & Labels', tag: 'From ₹99', image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=500&q=80' },
-  { id: 'neon-signboard', name: 'LED Neon Signs', tag: 'From ₹899', image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=500&q=80' },
+  { id: 'visiting-card', name: 'Visiting Cards', tag: 'From ₹150', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796893261/colorlex/products/file_ixcy4a.png' },
+  { id: 'custom-mugs', name: 'Custom Mugs', tag: 'From ₹199', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796401257/colorlex/products/file_i9e87x.png' },
+  { id: 't-shirts', name: 'T-Shirts', tag: 'From ₹299', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796895937/colorlex/products/file_mtnv5q.png' },
+  { id: 'photo-frames', name: 'Photo Frames', tag: 'From ₹349', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798034363/Smiling_Family_Portrait_Shelf_Display.png' },
+  { id: 'laser-cutouts', name: 'Laser Cutouts', tag: 'From ₹400', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796894465/colorlex/trending-designs/file_ouva5a.png' },
+  { id: 'banners-flex', name: 'Banners & Flex', tag: 'From ₹180', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798034696/Custom_Banner_Printing_Showcase.png' },
+  { id: 'certificates', name: 'Certificates', tag: 'From ₹20', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798035217/Elegant_Navy_and_Gold_Certificate_Mockup.png' },
+  { id: 'glow-sign-board', name: 'Glow Sign Board', tag: 'From ₹1000', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798036679/Glowing_SBI_Bank_Branch_Signboard.png' },
 ];
 
 export default function QuickQuoteModal() {
@@ -56,34 +56,38 @@ export default function QuickQuoteModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-sm sm:p-4 overscroll-contain"
       onClick={() => setIsOpen(false)}
       role="dialog"
       aria-modal="true"
       aria-labelledby="quote-title"
     >
       <div
-        className="relative flex w-full max-w-2xl max-h-[92vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl"
+        className="relative flex w-full max-w-2xl max-h-[88vh] supports-[height:100dvh]:max-h-[88dvh] sm:max-h-[90vh] flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 px-5 pt-5 pb-3 sm:px-7 sm:pt-6">
+        <div className="relative shrink-0 px-4 pt-3 pb-2.5 sm:px-7 sm:pt-6 sm:pb-3.5">
+          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+            className="absolute right-3.5 top-3.5 sm:right-4 sm:top-4 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-slate-200 active:scale-95 touch-manipulation"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
           </button>
-          <h2 id="quote-title" className="pr-10 text-xl sm:text-2xl font-extrabold text-slate-900">
+          <h2 id="quote-title" className="pr-10 text-lg sm:text-2xl font-extrabold leading-snug text-slate-900">
             What are you looking to print?
           </h2>
-          <p className="mt-1 text-sm text-slate-500">Pick one or more and get your price on WhatsApp.</p>
+          <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-slate-500">
+            Pick one or more and get your price on WhatsApp.
+          </p>
         </div>
 
         {/* Product grid (scrolls on small screens) */}
-        <div className="flex-1 overflow-y-auto px-5 pb-3 sm:px-7">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-3 pt-1 sm:px-7 sm:pb-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
             {PRODUCTS.map((p) => {
               const on = selected.includes(p.id);
               return (
@@ -92,21 +96,23 @@ export default function QuickQuoteModal() {
                   type="button"
                   onClick={() => toggle(p.id)}
                   aria-pressed={on}
-                  className={`relative overflow-hidden rounded-2xl border-2 text-left transition ${
+                  className={`relative overflow-hidden rounded-2xl border-2 text-left transition active:scale-[0.98] touch-manipulation ${
                     on ? 'border-orange-500 ring-2 ring-orange-200' : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="relative aspect-[4/3] w-full bg-slate-100">
+                  <div className="relative aspect-[3/2] sm:aspect-[4/3] w-full bg-slate-100">
                     <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
                     {on && (
-                      <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-white">
-                        <CheckCircle2 className="h-4 w-4" />
+                      <span className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm">
+                        <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </span>
                     )}
                   </div>
-                  <div className="px-2.5 py-2">
-                    <div className="truncate text-sm font-bold text-slate-900">{p.name}</div>
-                    <div className="text-xs text-slate-500">{p.tag}</div>
+                  <div className="px-2 py-1.5 sm:px-2.5 sm:py-2">
+                    <div className="truncate text-[13px] sm:text-sm font-bold leading-tight text-slate-900">
+                      {p.name}
+                    </div>
+                    <div className="mt-0.5 text-[11px] sm:text-xs text-slate-500">{p.tag}</div>
                   </div>
                 </button>
               );
@@ -115,20 +121,20 @@ export default function QuickQuoteModal() {
         </div>
 
         {/* Footer / CTA */}
-        <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 border-t border-slate-100 bg-white px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-7 sm:pt-4 sm:pb-5">
           <button
             type="button"
             onClick={handleQuote}
             disabled={selected.length === 0}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3.5 text-base font-bold text-white transition hover:bg-orange-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 sm:py-3.5 text-sm sm:text-base font-bold text-white transition hover:bg-orange-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 touch-manipulation"
           >
-            <MessageCircle className="h-5 w-5" />
+            <MessageCircle className="h-5 w-5 shrink-0" />
             {selected.length ? `Get a Quick Quote (${selected.length})` : 'Get a Quick Quote'}
           </button>
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="mx-auto mt-3 block text-sm text-slate-500 underline hover:text-slate-700"
+            className="mx-auto mt-2 block px-3 py-1 text-xs sm:text-sm text-slate-500 underline hover:text-slate-700 touch-manipulation"
           >
             Just browsing
           </button>
