@@ -777,14 +777,14 @@ export default function ProductDetail() {
       {referenceImages.length > 0 && (
         <section className={`${SECTION} space-y-4 sm:space-y-6`}>
           <div className="mx-auto max-w-2xl space-y-2 text-center">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Real Customer Displays</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Customer Displays</span>
             <h2 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
               {isPhotoFrame ? 'How People Style Their ColorLex Frames' : `How People Style Their ${product.name}`}
             </h2>
             <p className="text-xs text-slate-300 sm:text-sm">
               {isPhotoFrame
                 ? 'From modern gallery walls to desktop keepsakes, see real customer layouts across different sizes.'
-                : 'Explore real customer displays and reference layouts across different sizes and finishes.'}
+                : 'Explore customer displays and reference layouts across different sizes and finishes.'}
             </p>
           </div>
 

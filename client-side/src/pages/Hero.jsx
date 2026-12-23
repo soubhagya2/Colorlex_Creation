@@ -27,7 +27,7 @@ export const bannerSlides = [
     id: 3,
     image: banner3,
     title: "Custom Luxury Business Cards - Foil & Spot UV",
-    productLink: "/product/premium-visiting-card"
+    productLink: "/product/standard-visiting-card"
   },
   {
     id: 4,

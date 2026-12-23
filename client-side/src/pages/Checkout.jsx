@@ -685,7 +685,7 @@ export default function Checkout() {
                 </div>
               )}
               <div className="flex justify-between text-slate-400">
-                <span>{deliveryType === 'pickup' ? 'Studio Pickup' : 'Shipping'}</span>
+                <span>{deliveryType === 'pickup' ? 'Studio Pickup' : 'Delivery'}</span>
                 <span className={shippingAmount === 0 ? 'font-bold text-emerald-400' : ''}>
                   {shippingAmount === 0 ? 'FREE' : `₹${shippingAmount}`}
                 </span>
