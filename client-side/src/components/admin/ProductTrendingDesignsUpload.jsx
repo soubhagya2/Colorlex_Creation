@@ -14,7 +14,8 @@ import {
   Trash2
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getMediaUrl, uploadImagesToCloudinary } from '../../services/api';
+import { uploadImagesToCloudinary } from '../../services/api';
+import OptimizedImage from '../OptimizedImage';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const ACCEPTED_TYPES = [
@@ -391,6 +392,10 @@ export default function ProductTrendingDesignsUpload({
                 <img
                   src={item.previewUrl}
                   alt={item.name}
+                  width={320}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover opacity-40 blur-[1px]"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/50 p-2 text-center">
@@ -425,9 +430,14 @@ export default function ProductTrendingDesignsUpload({
                 <div className="flex flex-col sm:flex-row gap-3">
                   {/* Thumbnail */}
                   <div className="relative w-full sm:w-28 aspect-[4/3] sm:aspect-square shrink-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-                    <img
-                      src={getMediaUrl(design.imageUrl)}
+                    <OptimizedImage
+                      src={design.imageUrl}
                       alt={design.title || `Reference image ${idx + 1}`}
+                      width={112}
+                      height={112}
+                      maxWidth={280}
+                      widths={[112, 224, 280]}
+                      sizes="(max-width: 640px) 90vw, 112px"
                       className="w-full h-full object-cover"
                     />
                     <span className="absolute top-1.5 left-1.5 rounded bg-slate-950/85 border border-slate-700/80 px-1.5 py-0.5 text-[9px] font-bold text-slate-200">

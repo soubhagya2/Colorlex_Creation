@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Sparkles
 } from 'lucide-react';
-import { getMediaUrl } from '../services/api';
+import OptimizedImage from './OptimizedImage';
 
 const isSameDesign = (a, b) => {
   if (!a || !b) return false;
@@ -158,9 +158,14 @@ export default function TrendingDesignsSection({
       {selectedDesign && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-purple-500/40 bg-purple-600/15 px-2.5 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
-            <img
-              src={getMediaUrl(selectedDesign.imageUrl)}
+            <OptimizedImage
+              src={selectedDesign.imageUrl}
               alt={selectedDesign.title || 'Selected trending design'}
+              width={36}
+              height={36}
+              maxWidth={120}
+              widths={[72, 120]}
+              sizes="36px"
               className="h-9 w-9 shrink-0 rounded-lg border border-purple-500/40 bg-gray-300 object-contain"
             />
             <div className="min-w-0">
@@ -212,10 +217,15 @@ export default function TrendingDesignsSection({
                   }
                   className="flex h-full w-full items-center justify-center focus:outline-none"
                 >
-                  <img
-                    src={getMediaUrl(design.imageUrl)}
+                  <OptimizedImage
+                    src={design.imageUrl}
                     alt={design.title || `Trending design ${idx + 1}`}
-                    loading="lazy"
+                    width={160}
+                    height={160}
+                    maxWidth={240}
+                    widths={[120, 240]}
+                    sizes="96px"
+                    deferUntilVisible
                     className="h-full w-full object-contain"
                   />
                 </button>
@@ -311,9 +321,15 @@ export default function TrendingDesignsSection({
             </div>
 
             <div className="relative flex items-center justify-center bg-gray-300 p-3 sm:p-5">
-              <img
-                src={getMediaUrl(previewDesign.imageUrl)}
+              <OptimizedImage
+                src={previewDesign.imageUrl}
                 alt={previewDesign.title || 'Trending design preview'}
+                width={800}
+                height={600}
+                maxWidth={1200}
+                widths={[640, 1024, 1200]}
+                sizes="90vw"
+                priority
                 className="max-h-[60vh] w-auto rounded-xl object-contain"
               />
 

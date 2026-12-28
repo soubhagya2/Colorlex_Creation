@@ -4,6 +4,7 @@ import { Home, LayoutGrid, ShoppingBag, User } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import designLogo from '../assets/images/design.png';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 
 const NAV_ITEMS = [
   {
@@ -98,7 +99,12 @@ export default function MobileBottomNav() {
                     <img
                       src={image}
                       alt=""
+                      width={44}
+                      height={44}
+                      loading="eager"
+                      decoding="async"
                       aria-hidden="true"
+                      onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
                       className="h-full w-full scale-[1.05] object-cover"
                     />
                   </span>

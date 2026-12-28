@@ -15,6 +15,7 @@ import {
   ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../../utils/imageOptimizer';
 
 export default function AdminSidebar() {
   const { user, isSuperAdmin } = useAuth();
@@ -41,6 +42,11 @@ export default function AdminSidebar() {
           <img
             src="/images/logo aa.png"
             alt="ColorLex Creation Logo"
+            width={200}
+            height={53}
+            loading="eager"
+            decoding="async"
+            onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
             className="h-16 w-auto object-contain"
           />
         </div>

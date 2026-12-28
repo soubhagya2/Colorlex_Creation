@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, CreditCard, MessageCircle, ExternalLink, Clock, ShieldCheck } from 'lucide-react';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 
 /* Same horizontal margin as the Home page sections */
 const WRAP = 'mx-3 sm:mx-6 lg:mx-8';
@@ -113,11 +114,12 @@ export default function Footer() {
               src="/images/logo aa.png"
               alt="ColorLex Creation - Custom Digital Printing & Photo Framing in Baleshwar, Odisha"
               title="ColorLex Creation Studio"
-              width="200"
-              height="80"
+              width={200}
+              height={53}
               loading="lazy"
               decoding="async"
               itemProp="image"
+              onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
               className="h-14 w-auto object-contain sm:h-20"
             />
           </Link>

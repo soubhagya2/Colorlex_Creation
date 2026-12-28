@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Trash2, ArrowRight, Tag, Minus, Plus } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { getMediaUrl } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
 
 export default function Cart() {
   const navigate = useNavigate();
@@ -98,9 +98,14 @@ export default function Cart() {
                 </div>
                 {item.variantSelections?.referenceDesign?.imageUrl && (
                   <div className="inline-flex items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-950/30 px-2.5 py-1.5 text-[11px]">
-                    <img
-                      src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                    <OptimizedImage
+                      src={item.variantSelections.referenceDesign.imageUrl}
                       alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                      width={28}
+                      height={28}
+                      maxWidth={100}
+                      widths={[56, 100]}
+                      sizes="28px"
                       className="h-7 w-7 shrink-0 rounded-md object-cover border border-purple-500/40"
                     />
                     <span className="text-purple-200">

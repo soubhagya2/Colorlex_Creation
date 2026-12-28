@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Flame, ShieldCheck, Gift, Sparkles, MessageCircle } from 'lucide-react';
 import mugImg from '../../assets/images/mugBanner.png';
+import { handleImageError } from '../../utils/imageOptimizer';
 
 /**
  * Section 4: Customized Cup & Mug Printing
@@ -56,8 +57,12 @@ export default function MugPrintingSection() {
           <img
             src={mugImg}
             alt="Customized Photo Mug"
+            width={1536}
+            height={1024}
             className="w-full h-auto rounded-2xl"
             loading="lazy"
+            decoding="async"
+            onError={(e) => handleImageError(e)}
           />
         </motion.div>
 

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Sparkles, Clock, MessageCircle } from 'lucide-react';
 import photoAlbum from '../../assets/images/photoAlbum.png';
+import { handleImageError } from '../../utils/imageOptimizer';
 /**
  * Section 3: Photo Album Books
  * Uses /images/banner-2.png for the showcase image.
@@ -55,8 +56,12 @@ export default function PhotoAlbumSection() {
           <img
             src={photoAlbum}
             alt="Spiral Photo Album Book - Keepsakes and Stories"
+            width={1536}
+            height={1024}
             className="w-full h-auto rounded-2xl"
             loading="lazy"
+            decoding="async"
+            onError={(e) => handleImageError(e, '/images/banner-2.png')}
           />
         </motion.div>
 

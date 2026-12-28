@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Search, Edit3, Trash2, X, Loader2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiFetch, getMediaUrl } from '../../services/api';
+import { apiFetch } from '../../services/api';
 import ProductImageGalleryUpload from '../../components/admin/ProductImageGalleryUpload';
 import ProductTrendingDesignsUpload from '../../components/admin/ProductTrendingDesignsUpload';
+import OptimizedImage from '../../components/OptimizedImage';
+import { TableRowsSkeleton } from '../../components/skeletons/Skeleton';
+import { DEFAULT_FALLBACK_IMAGE } from '../../utils/imageOptimizer';
 
-const FALLBACK_THUMB =
-  'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=150&q=80';
+const FALLBACK_THUMB = DEFAULT_FALLBACK_IMAGE;
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([]);
@@ -397,9 +399,10 @@ export default function AdminProducts() {
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-sm">
             {loading ? (
-              <tr>
-                <td colSpan="6" className="p-8 text-center text-slate-400">Loading products...</td>
-              </tr>
+              <TableRowsSkeleton
+                rows={6}
+                columns={['product', 'text', 'price', 'stack', 'badge', 'actions']}
+              />
             ) : filteredProducts.length === 0 ? (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-slate-400">
@@ -410,13 +413,19 @@ export default function AdminProducts() {
               filteredProducts.map((p) => {
                 const imgCount = p.images?.filter(Boolean).length || 0;
                 return (
-                  <tr key={p._id} className="hover:bg-slate-900/50 transition-colors">
+                  <tr key={p._id} className="content-reveal hover:bg-slate-900/50 transition-colors">
                     <td className="p-4">
                       <div className="flex items-center space-x-3">
                         <div className="relative shrink-0">
-                          <img
-                            src={getMediaUrl(p.images?.[0]) || FALLBACK_THUMB}
+                          <OptimizedImage
+                            src={p.images?.[0] || FALLBACK_THUMB}
                             alt={p.name}
+                            width={48}
+                            height={48}
+                            maxWidth={120}
+                            widths={[96, 120]}
+                            sizes="48px"
+                            fallback={FALLBACK_THUMB}
                             className="w-12 h-12 rounded-xl object-cover border border-slate-800"
                           />
                           {imgCount > 1 && (

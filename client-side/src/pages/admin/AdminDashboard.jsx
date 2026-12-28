@@ -21,6 +21,7 @@ import {
   Cell
 } from 'recharts';
 import { apiFetch } from '../../services/api';
+import { DashboardSkeleton } from '../../components/skeletons/Skeleton';
 
 const STATUS_COLORS = {
   Pending: '#f59e0b',
@@ -87,18 +88,13 @@ export default function AdminDashboard() {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64 text-slate-400">
-        <div className="w-8 h-8 border-2 border-purple-500 border-t-transparent rounded-full animate-spin mr-3" />
-        <span>Loading Executive Analytics...</span>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const { metrics, revenueTrend, statusDistribution, topProducts, recentOrders } = data || {};
 
   return (
-    <div className="space-y-8">
+    <div className="content-reveal space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Executive Dashboard</h1>

@@ -3,6 +3,7 @@ import { Palette, Trash2, Save, Image } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
 import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
+import { CmsSkeleton } from '../../components/skeletons/Skeleton';
 
 export default function AdminCMS() {
   const [cmsData, setCmsData] = useState(null);
@@ -48,10 +49,10 @@ export default function AdminCMS() {
     }
   };
 
-  if (loading) return <div className="py-12 text-center text-slate-400">Loading CMS Config...</div>;
+  if (loading) return <CmsSkeleton />;
 
   return (
-    <div className="space-y-6">
+    <div className="content-reveal space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Storefront CMS & Banners</h1>
@@ -114,7 +115,7 @@ export default function AdminCMS() {
             type="button"
             onClick={() => setCmsData({
               ...cmsData,
-              banners: [...(cmsData.banners || []), { title: 'New Banner', subtitle: '', image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1200&q=80', link: '/catalog', buttonText: 'Explore' }]
+              banners: [...(cmsData.banners || []), { title: 'New Banner', subtitle: '', image: '', link: '/catalog', buttonText: 'Explore' }]
             })}
             className="text-xs text-purple-400 hover:underline"
           >

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Search, Eye, FileText, Truck, X, ExternalLink, Trash2, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../../services/api';
+import OptimizedImage from '../../components/OptimizedImage';
+import { TableRowsSkeleton } from '../../components/skeletons/Skeleton';
 
 const STATUS_PIPELINE = ['Pending', 'Design Review', 'Printing', 'Shipped', 'Delivered', 'Cancelled'];
 
@@ -161,16 +163,17 @@ export default function AdminOrders() {
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-sm">
             {loading ? (
-              <tr>
-                <td colSpan="6" className="p-8 text-center text-slate-400">Loading order records...</td>
-              </tr>
+              <TableRowsSkeleton
+                rows={6}
+                columns={['stack', 'stack', 'stack', 'price', 'select', 'actions']}
+              />
             ) : filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-slate-400">No print orders found.</td>
               </tr>
             ) : (
               filteredOrders.map((o) => (
-                <tr key={o._id} className="hover:bg-slate-900/50 transition-colors">
+                <tr key={o._id} className="content-reveal hover:bg-slate-900/50 transition-colors">
                   <td className="p-4">
                     <span className="font-extrabold text-white block">{o.orderNumber}</span>
                     <span className="text-xs text-slate-400">{new Date(o.createdAt).toLocaleDateString()}</span>
@@ -292,9 +295,14 @@ export default function AdminOrders() {
 
                     {item.variantSelections?.referenceDesign?.imageUrl && (
                       <div className="mt-2 inline-flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2">
-                        <img
-                          src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                        <OptimizedImage
+                          src={item.variantSelections.referenceDesign.imageUrl}
                           alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                          width={44}
+                          height={44}
+                          maxWidth={120}
+                          widths={[88, 120]}
+                          sizes="44px"
                           className="h-11 w-11 rounded-lg object-cover border border-amber-500/30 shrink-0"
                         />
                         <div className="text-xs">

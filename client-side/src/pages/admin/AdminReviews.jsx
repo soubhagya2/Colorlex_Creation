@@ -15,7 +15,9 @@ import {
   Loader2
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiFetch, getMediaUrl } from '../../services/api';
+import { apiFetch } from '../../services/api';
+import OptimizedImage from '../../components/OptimizedImage';
+import { Skeleton, TableRowsSkeleton } from '../../components/skeletons/Skeleton';
 
 const formatDate = (iso) => {
   if (!iso) return '—';
@@ -247,26 +249,42 @@ export default function AdminReviews() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
           <span className="text-xs font-semibold text-slate-400">Total Reviews</span>
-          <p className="text-2xl font-extrabold text-white mt-1">{stats.totalReviews}</p>
+          {loading ? (
+            <Skeleton className="mt-1.5 h-8 w-16 rounded-lg" />
+          ) : (
+            <p className="content-reveal text-2xl font-extrabold text-white mt-1">{stats.totalReviews}</p>
+          )}
         </div>
         <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
           <span className="text-xs font-semibold text-slate-400">Average Rating</span>
-          <div className="flex items-center gap-2 mt-1">
-            <p className="text-2xl font-extrabold text-white">
-              {stats.totalReviews > 0 ? stats.averageRating.toFixed(1) : '0.0'}
-            </p>
-            <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-          </div>
+          {loading ? (
+            <Skeleton className="mt-1.5 h-8 w-20 rounded-lg" />
+          ) : (
+            <div className="content-reveal flex items-center gap-2 mt-1">
+              <p className="text-2xl font-extrabold text-white">
+                {stats.totalReviews > 0 ? stats.averageRating.toFixed(1) : '0.0'}
+              </p>
+              <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
+            </div>
+          )}
         </div>
         <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
           <span className="text-xs font-semibold text-slate-400">5-Star Reviews</span>
-          <p className="text-2xl font-extrabold text-emerald-400 mt-1">
-            {stats.ratingDistribution?.[5] || 0}
-          </p>
+          {loading ? (
+            <Skeleton className="mt-1.5 h-8 w-14 rounded-lg" />
+          ) : (
+            <p className="content-reveal text-2xl font-extrabold text-emerald-400 mt-1">
+              {stats.ratingDistribution?.[5] || 0}
+            </p>
+          )}
         </div>
         <div className="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
           <span className="text-xs font-semibold text-slate-400">Low Ratings (1–2★)</span>
-          <p className="text-2xl font-extrabold text-rose-400 mt-1">{lowRatingsCount}</p>
+          {loading ? (
+            <Skeleton className="mt-1.5 h-8 w-14 rounded-lg" />
+          ) : (
+            <p className="content-reveal text-2xl font-extrabold text-rose-400 mt-1">{lowRatingsCount}</p>
+          )}
         </div>
       </div>
 
@@ -337,11 +355,10 @@ export default function AdminReviews() {
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-sm">
               {loading ? (
-                <tr>
-                  <td colSpan="5" className="p-8 text-center text-slate-400">
-                    Loading customer reviews...
-                  </td>
-                </tr>
+                <TableRowsSkeleton
+                  rows={6}
+                  columns={['product', 'stack', 'review', 'stack', 'actions']}
+                />
               ) : reviews.length === 0 ? (
                 <tr>
                   <td colSpan="5" className="p-10 text-center">
@@ -356,13 +373,18 @@ export default function AdminReviews() {
                 reviews.map((rev) => {
                   const variantText = formatVariant(rev.purchasedVariant);
                   return (
-                    <tr key={rev._id} className="hover:bg-slate-900/50 transition-colors align-top">
+                    <tr key={rev._id} className="content-reveal hover:bg-slate-900/50 transition-colors align-top">
                       <td className="p-4 min-w-[200px]">
                         <div className="flex items-center gap-3">
                           {rev.product?.baseImage ? (
-                            <img
-                              src={getMediaUrl(rev.product.baseImage)}
+                            <OptimizedImage
+                              src={rev.product.baseImage}
                               alt={rev.product?.name || 'Product'}
+                              width={40}
+                              height={40}
+                              maxWidth={120}
+                              widths={[80, 120]}
+                              sizes="40px"
                               className="w-10 h-10 rounded-lg object-cover bg-slate-900 border border-slate-800 shrink-0"
                             />
                           ) : (

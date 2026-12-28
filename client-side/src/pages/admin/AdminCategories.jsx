@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit3, Trash2, X, Star, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiFetch, getMediaUrl } from '../../services/api';
+import { apiFetch } from '../../services/api';
 import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
+import OptimizedImage from '../../components/OptimizedImage';
+import { CardGridSkeleton } from '../../components/skeletons/Skeleton';
+import { DEFAULT_FALLBACK_IMAGE } from '../../utils/imageOptimizer';
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState([]);
@@ -43,7 +46,7 @@ export default function AdminCategories() {
       name: '',
       slug: '',
       description: '',
-      image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80',
+      image: '',
       parentCategory: '',
       isFeatured: true,
       displayOrder: categories.length + 1
@@ -125,17 +128,22 @@ export default function AdminCategories() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
-          <div className="col-span-full py-12 text-center text-slate-400">Loading categories...</div>
+          <CardGridSkeleton count={6} variant="category" />
         ) : categories.length === 0 ? (
           <div className="col-span-full py-12 text-center text-slate-400">No categories found.</div>
         ) : (
           categories.map((c) => (
-            <div key={c._id} className="bg-slate-950/70 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between group hover:border-purple-500/40 transition-all">
+            <div key={c._id} className="content-reveal bg-slate-950/70 border border-slate-800 rounded-2xl overflow-hidden flex flex-col justify-between group hover:border-purple-500/40 transition-all">
               <div>
                 <div className="h-36 relative overflow-hidden bg-slate-900">
-                  <img
-                    src={getMediaUrl(c.image) || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80'}
+                  <OptimizedImage
+                    src={c.image || DEFAULT_FALLBACK_IMAGE}
                     alt={c.name}
+                    width={480}
+                    height={144}
+                    maxWidth={600}
+                    widths={[320, 480, 600]}
+                    sizes="(max-width: 768px) 95vw, (max-width: 1024px) 48vw, 32vw"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />

@@ -7,11 +7,13 @@ import {
   Shield,
   Search,
   ChevronRight,
-  Loader2,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../services/api';
+import OptimizedImage from './OptimizedImage';
+import { SearchDropdownSkeleton } from './skeletons/Skeleton';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 
 const ANNOUNCEMENTS = [
   '🎉 Bulk Printing Special — Get 15% OFF with code COLORLEX15',
@@ -184,10 +186,7 @@ export default function Navbar() {
     return (
       <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl backdrop-blur-md">
         {searchLoading ? (
-          <div className="flex items-center justify-center gap-2 py-4 text-xs font-semibold text-slate-400">
-            <Loader2 className="h-4 w-4 animate-spin text-purple-400" />
-            <span>Searching products…</span>
-          </div>
+          <SearchDropdownSkeleton rows={3} />
         ) : liveResults.length > 0 ? (
           <div className="space-y-1">
             <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -200,9 +199,14 @@ export default function Navbar() {
                 onClick={() => handleSelectProduct(prod.slug)}
                 className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-slate-800"
               >
-                <img
-                  src={prod.images?.[0] || 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=100&q=80'}
+                <OptimizedImage
+                  src={prod.images?.[0] || DEFAULT_FALLBACK_IMAGE}
                   alt={prod.name}
+                  width={40}
+                  height={40}
+                  maxWidth={120}
+                  widths={[80, 120]}
+                  sizes="40px"
                   className="h-10 w-10 shrink-0 rounded-lg bg-slate-950 object-cover"
                 />
                 <div className="min-w-0 flex-1">
@@ -277,7 +281,11 @@ export default function Navbar() {
                 src="/images/logo a.png"
                 alt="ColorLex Creation"
                 width={160}
-                height={64}
+                height={42}
+                loading="eager"
+                decoding="async"
+                fetchpriority="high"
+                onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
                 className="my-2 h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03] sm:h-14 md:h-16"
               />
             </Link>

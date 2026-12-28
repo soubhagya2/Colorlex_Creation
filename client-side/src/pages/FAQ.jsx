@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { apiFetch } from '../services/api';
+import { FaqSkeleton } from '../components/skeletons/Skeleton';
 
 export default function FAQ() {
   const [faqs, setFaqs] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchFaqs = async () => {
+      setLoading(true);
       try {
         const res = await apiFetch('/cms');
         if (res.success && res.data.faqs) setFaqs(res.data.faqs);
       } catch (err) {
         console.error(err);
+      } finally {
+        setLoading(false);
       }
     };
     fetchFaqs();
@@ -25,24 +30,28 @@ export default function FAQ() {
       </div>
 
       <div className="space-y-4">
-        {(faqs.length > 0 ? faqs : [
-          {
-            question: 'What design file formats do you accept for print?',
-            answer: 'We accept vector PDF, AI (Adobe Illustrator), EPS, PSD, high-resolution PNG, and TIFF (300 DPI min with 0.125" bleeds).'
-          },
-          {
-            question: 'How does the Design Proof Approval workflow work?',
-            answer: 'Once your order is placed, our prepress team uploads a high-res digital proof to your Customer Dashboard. You can approve or request revisions with 1 click.'
-          }
-        ]).map((item, idx) => (
-          <div key={idx} className="glass-card p-6 rounded-2xl space-y-2">
-            <h3 className="font-bold text-white text-base flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-purple-400 shrink-0" />
-              {item.question}
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed pl-7">{item.answer}</p>
-          </div>
-        ))}
+        {loading ? (
+          <FaqSkeleton count={4} />
+        ) : (
+          (faqs.length > 0 ? faqs : [
+            {
+              question: 'What design file formats do you accept for print?',
+              answer: 'We accept vector PDF, AI (Adobe Illustrator), EPS, PSD, high-resolution PNG, and TIFF (300 DPI min with 0.125" bleeds).'
+            },
+            {
+              question: 'How does the Design Proof Approval workflow work?',
+              answer: 'Once your order is placed, our prepress team uploads a high-res digital proof to your Customer Dashboard. You can approve or request revisions with 1 click.'
+            }
+          ]).map((item, idx) => (
+            <div key={idx} className="content-reveal glass-card p-6 rounded-2xl space-y-2">
+              <h3 className="font-bold text-white text-base flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-purple-400 shrink-0" />
+                {item.question}
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed pl-7">{item.answer}</p>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,9 @@
 import CMS from '../models/CMS.js';
+import { optimizeCloudinaryUrl, optimizeCmsMedia } from '../utils/cloudinaryUrl.js';
+
+const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || 'e5gwgkw9';
+const defaultBannerUrl = (src) =>
+  `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/f_auto,q_auto,c_limit,w_1200/${encodeURIComponent(src)}`;
 
 export const getCMSContent = async (req, res) => {
   try {
@@ -9,14 +14,14 @@ export const getCMSContent = async (req, res) => {
           {
             title: 'High-Impact Custom Business Cards',
             subtitle: 'Elevate your brand image with ultra-thick matte & spot UV finishes',
-            image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1200&q=80',
+            image: defaultBannerUrl('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=max&w=1200&q=80'),
             link: '/catalog',
             buttonText: 'Order Cards Now'
           },
           {
             title: 'Vibrant Outdoor Vinyl Banners & Signage',
             subtitle: 'Weather-resistant heavy duty vinyl starting at competitive rates',
-            image: 'https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=crop&w=1200&q=80',
+            image: defaultBannerUrl('https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=max&w=1200&q=80'),
             link: '/catalog',
             buttonText: 'Explore Signage'
           }
@@ -47,7 +52,7 @@ export const getCMSContent = async (req, res) => {
         ]
       });
     }
-    return res.json({ success: true, data: cms });
+    return res.json({ success: true, data: optimizeCmsMedia(cms.toObject()) });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }
@@ -55,14 +60,27 @@ export const getCMSContent = async (req, res) => {
 
 export const updateCMSContent = async (req, res) => {
   try {
+    const payload = { ...req.body };
+    if (Array.isArray(payload.banners)) {
+      payload.banners = payload.banners.map((b) =>
+        b && b.image
+          ? { ...b, image: optimizeCloudinaryUrl(b.image, { maxWidth: 1600 }) }
+          : b
+      );
+    }
+
     let cms = await CMS.findOne();
     if (!cms) {
-      cms = new CMS(req.body);
+      cms = new CMS(payload);
     } else {
-      Object.assign(cms, req.body);
+      Object.assign(cms, payload);
     }
     await cms.save();
-    return res.json({ success: true, message: 'CMS Content updated successfully', data: cms });
+    return res.json({
+      success: true,
+      message: 'CMS Content updated successfully',
+      data: optimizeCmsMedia(cms.toObject())
+    });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

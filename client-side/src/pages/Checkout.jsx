@@ -15,6 +15,7 @@ import {
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL, apiFetch, getMediaUrl } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
 
 const PAYMENT_OPTIONS = [
   {
@@ -608,9 +609,14 @@ export default function Checkout() {
                     </span>
                     {item.variantSelections?.referenceDesign?.imageUrl && (
                       <div className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-950/30 px-2 py-1 text-[10px] text-purple-200">
-                        <img
-                          src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                        <OptimizedImage
+                          src={item.variantSelections.referenceDesign.imageUrl}
                           alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                          width={20}
+                          height={20}
+                          maxWidth={80}
+                          widths={[40, 80]}
+                          sizes="20px"
                           className="h-5 w-5 shrink-0 rounded object-cover"
                         />
                         <span className="truncate">

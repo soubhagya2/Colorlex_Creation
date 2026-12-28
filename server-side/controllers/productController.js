@@ -3,6 +3,7 @@ import Category from '../models/Category.js';
 import Review from '../models/Review.js';
 import { calculateProductPrice } from '../utils/priceCalculator.js';
 import { getBulkProductReviewStats, getProductReviewSummary } from '../utils/reviewStats.js';
+import { optimizeCloudinaryUrl, optimizeProductMedia } from '../utils/cloudinaryUrl.js';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -10,7 +11,8 @@ const sanitizeImages = (images) => {
   if (!Array.isArray(images)) return [];
   return images
     .map((img) => (typeof img === 'string' ? img.trim() : ''))
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((img) => optimizeCloudinaryUrl(img, { maxWidth: 1200 }));
 };
 
 const sanitizeTrendingDesigns = (designs) => {
@@ -22,7 +24,8 @@ const sanitizeTrendingDesigns = (designs) => {
     const raw = typeof entry === 'string' ? { imageUrl: entry } : entry;
     if (!raw || typeof raw !== 'object') return;
 
-    const imageUrl = typeof raw.imageUrl === 'string' ? raw.imageUrl.trim() : '';
+    const rawImageUrl = typeof raw.imageUrl === 'string' ? raw.imageUrl.trim() : '';
+    const imageUrl = rawImageUrl ? optimizeCloudinaryUrl(rawImageUrl, { maxWidth: 1200 }) : '';
     if (!imageUrl || seenUrls.has(imageUrl)) return;
     seenUrls.add(imageUrl);
 
@@ -112,11 +115,11 @@ export const getProducts = async (req, res) => {
     const enrichedProducts = products.map((p) => {
       const { reviews: _legacyReviews, ...rest } = p;
       const stats = statsMap.get(String(p._id));
-      return {
+      return optimizeProductMedia({
         ...rest,
         rating: stats?.averageRating ?? 0,
         reviewCount: stats?.totalReviews ?? 0
-      };
+      });
     });
     return res.json({ success: true, count: enrichedProducts.length, data: enrichedProducts });
   } catch (error) {
@@ -144,12 +147,12 @@ export const getProductBySlugOrId = async (req, res) => {
 
     return res.json({
       success: true,
-      data: {
+      data: optimizeProductMedia({
         ...productData,
         rating: summary.averageRating,
         reviewCount: summary.totalReviews,
         ratingDistribution: summary.ratingDistribution
-      }
+      })
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

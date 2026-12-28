@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { apiFetch, API_BASE_URL } from '../../services/api';
+import { ReportsSkeleton } from '../../components/skeletons/Skeleton';
 
 export default function AdminReports() {
   const [data, setData] = useState(null);
@@ -24,8 +25,12 @@ export default function AdminReports() {
     window.open(`${API_BASE_URL}/analytics/export-csv`, '_blank');
   };
 
+  if (loading) {
+    return <ReportsSkeleton />;
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="content-reveal space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-white tracking-tight">Sales & Revenue Reports</h1>

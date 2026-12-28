@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit3, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
+import { CardGridSkeleton } from '../../components/skeletons/Skeleton';
 
 export default function AdminCoupons() {
   const [coupons, setCoupons] = useState([]);
@@ -123,12 +124,12 @@ export default function AdminCoupons() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
-          <div className="col-span-full text-center py-12 text-slate-400">Loading coupon offers...</div>
+          <CardGridSkeleton count={6} variant="coupon" />
         ) : coupons.length === 0 ? (
           <div className="col-span-full text-center py-12 text-slate-400">No coupons active.</div>
         ) : (
           coupons.map((cp) => (
-            <div key={cp._id} className="bg-slate-950/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div key={cp._id} className="content-reveal bg-slate-950/70 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="font-mono text-base font-black text-purple-400 bg-purple-500/10 px-3 py-1 rounded-xl border border-purple-500/20">

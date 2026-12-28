@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { apiFetch } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { Skeleton } from './skeletons/Skeleton';
 
 const REVIEWS_PER_PAGE = 4;
 const MAX_COMMENT_LENGTH = 1500;
@@ -382,26 +383,41 @@ export default function ProductReviewsSection({
       <div className="space-y-5 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-4 shadow-xl sm:rounded-3xl sm:p-6">
         <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
           {/* Average Rating */}
-          <div className="flex flex-col items-center sm:items-start">
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-black text-white sm:text-5xl">
-                {summary.totalReviews > 0 ? summary.averageRating.toFixed(1) : '0.0'}
-              </span>
-              <span className="text-sm font-semibold text-slate-400">out of 5</span>
+          {loading ? (
+            <div className="flex flex-col items-center gap-2 sm:items-start">
+              <div className="flex items-baseline gap-2">
+                <Skeleton className="h-10 w-16 rounded-lg sm:h-12 sm:w-20" />
+                <Skeleton className="h-4 w-16 rounded" />
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="h-4 w-24 rounded sm:h-5 sm:w-28" />
+                <Skeleton className="h-3.5 w-28 rounded" />
+              </div>
             </div>
+          ) : (
+            <div className="content-reveal flex flex-col items-center sm:items-start">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-black text-white sm:text-5xl">
+                  {summary.totalReviews > 0 ? summary.averageRating.toFixed(1) : '0.0'}
+                </span>
+                <span className="text-sm font-semibold text-slate-400">out of 5</span>
+              </div>
 
-            <div className="mt-2 flex items-center gap-2.5">
-              <StarDisplay rating={summary.averageRating} size="h-4 w-4 sm:h-5 sm:w-5" />
-              <span className="text-xs font-semibold text-slate-300">
-                {summary.totalReviews === 0
-                  ? 'No reviews yet'
-                  : `${summary.totalReviews} verified review${summary.totalReviews === 1 ? '' : 's'}`}
-              </span>
+              <div className="mt-2 flex items-center gap-2.5">
+                <StarDisplay rating={summary.averageRating} size="h-4 w-4 sm:h-5 sm:w-5" />
+                <span className="text-xs font-semibold text-slate-300">
+                  {summary.totalReviews === 0
+                    ? 'No reviews yet'
+                    : `${summary.totalReviews} verified review${summary.totalReviews === 1 ? '' : 's'}`}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Simple Eligibility Action (shown after data resolves without error) */}
-          {!authLoading && !loading && !fetchError && (
+          {loading || authLoading ? (
+            <Skeleton className="h-8 w-32 shrink-0 rounded-xl" />
+          ) : !fetchError ? (
             <div className="shrink-0">
               {!user ? (
                 <button
@@ -476,7 +492,7 @@ export default function ProductReviewsSection({
                 </span>
               )}
             </div>
-          )}
+          ) : null}
         </div>
 
         {/* Collapsible Write Review Form */}
@@ -634,19 +650,24 @@ export default function ProductReviewsSection({
           {/* Loading / Empty / Review Grid */}
           {loading ? (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
-              {[0, 1].map((i) => (
+              {Array.from({ length: REVIEWS_PER_PAGE }).map((_, i) => (
                 <div
                   key={i}
-                  className="animate-pulse space-y-3 rounded-xl border border-slate-800/70 bg-slate-950/40 p-4 sm:p-5"
+                  aria-hidden="true"
+                  className="space-y-3 rounded-xl border border-slate-800/70 bg-slate-950/40 p-3.5 sm:p-4"
                 >
-                  <div className="h-4 w-32 rounded bg-slate-800" />
-                  <div className="h-3.5 w-24 rounded bg-slate-800" />
-                  <div className="h-3 w-full rounded bg-slate-800" />
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-4 w-32 rounded" />
+                    <Skeleton className="h-3 w-20 rounded" />
+                  </div>
+                  <Skeleton className="h-3.5 w-24 rounded" />
+                  <Skeleton className="h-3 w-full rounded" />
+                  <Skeleton className="h-3 w-4/5 rounded" />
                 </div>
               ))}
             </div>
           ) : !fetchError && summary.totalReviews === 0 ? (
-            <div className="py-6 text-center sm:py-8">
+            <div className="content-reveal py-6 text-center sm:py-8">
               <MessageSquare className="mx-auto h-7 w-7 text-slate-500" />
               <p className="mt-2.5 text-sm font-bold text-white">No customer reviews yet</p>
               <p className="mt-1 text-xs text-slate-400">
@@ -656,7 +677,7 @@ export default function ProductReviewsSection({
               </p>
             </div>
           ) : !fetchError ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+            <div className="content-reveal grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
               {reviews.map((rev) => {
                 const authorName = rev.customer?.name || 'Verified Customer';
                 const variantText = formatVariant(rev.purchasedVariant);

@@ -10,6 +10,7 @@ import {
   isCloudinaryConfigured,
   uploadBufferToCloudinary
 } from '../config/cloudinary.js';
+import { optimizeCloudinaryUrl } from '../utils/cloudinaryUrl.js';
 
 const router = express.Router();
 
@@ -28,12 +29,18 @@ router.post('/', runUploadMiddleware(upload.single('file')), async (req, res) =>
         resourceType: 'auto'
       });
 
+      const optimizedUrl =
+        result.resource_type === 'image'
+          ? optimizeCloudinaryUrl(result.secure_url, { maxWidth: 1600 })
+          : result.secure_url;
+
       return res.json({
         success: true,
         storage: 'cloudinary',
         message: 'File uploaded successfully to Cloudinary',
-        fileUrl: result.secure_url,
-        url: result.secure_url,
+        fileUrl: optimizedUrl,
+        url: optimizedUrl,
+        rawUrl: result.secure_url,
         publicId: result.public_id,
         originalName: req.file.originalname,
         size: req.file.size
@@ -101,8 +108,10 @@ router.post(
             folder,
             resourceType: 'image'
           });
+          const optimizedUrl = optimizeCloudinaryUrl(result.secure_url, { maxWidth: 1600 });
           return {
-            url: result.secure_url,
+            url: optimizedUrl,
+            rawUrl: result.secure_url,
             publicId: result.public_id,
             width: result.width,
             height: result.height,

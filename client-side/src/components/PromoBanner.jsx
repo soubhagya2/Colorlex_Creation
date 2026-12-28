@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Copy, Check } from 'lucide-react';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 import photoFrame from '../assets/images/Photo Frame.png';
 import mug from '../assets/images/Mug.png';
-import tshirt from '../assets/images/tshirt.png'
-import leser from '../assets/images/leser.png'
+import tshirt from '../assets/images/tshirt.png';
+import leser from '../assets/images/leser.png';
 const COUPON_CODE = 'COLORLEX15';
 
 const promoProducts = [
@@ -14,6 +15,8 @@ const promoProducts = [
     buttonText: 'Trending Now',
     link: '/product/photo-frame-printing',
     image: photoFrame,
+    width: 1080,
+    height: 1295,
     fallbackImage: '/images/banner-6.png',
   },
   {
@@ -22,8 +25,9 @@ const promoProducts = [
     buttonText: 'Budget Buys',
     link: '/product/personalized-magic-mug',
     image: mug,
-    fallbackImage:
-      'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=600&q=80',
+    width: 1296,
+    height: 1385,
+    fallbackImage: DEFAULT_FALLBACK_IMAGE,
   },
   {
     id: 'customized-tshirts',
@@ -31,8 +35,9 @@ const promoProducts = [
     buttonText: 'Top Rated Picks',
     link: '/product/custom-printed-t-shirt',
     image: tshirt,
-    fallbackImage:
-      'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=600&q=80',
+    width: 1343,
+    height: 1242,
+    fallbackImage: DEFAULT_FALLBACK_IMAGE,
   },
   {
     id: 'laser-cut-designs',
@@ -40,6 +45,8 @@ const promoProducts = [
     buttonText: 'Daily Essentials',
     link: '/product/wedding-laser-cut-decor',
     image: leser,
+    width: 1248,
+    height: 1024,
     fallbackImage: '/images/banner-7.png',
   },
 ];
@@ -157,16 +164,14 @@ export default function PromoBanner() {
                 <img
                   src={product.image}
                   alt={product.title}
+                  width={product.width}
+                  height={product.height}
                   loading="lazy"
+                  decoding="async"
                   className="aspect-square w-[90%] object-contain drop-shadow-2xl transition-transform duration-300 group-hover:scale-105"
-                  onError={(e) => {
-                    if (
-                      product.fallbackImage &&
-                      e.currentTarget.src !== product.fallbackImage
-                    ) {
-                      e.currentTarget.src = product.fallbackImage;
-                    }
-                  }}
+                  onError={(e) =>
+                    handleImageError(e, product.fallbackImage || DEFAULT_FALLBACK_IMAGE)
+                  }
                 />
 
                 <div className="mt-auto w-full rounded-full border border-white/90 bg-white px-2 py-2 text-center text-xs font-extrabold text-[#40002A] shadow-md transition-colors group-hover:bg-amber-50 sm:text-sm">

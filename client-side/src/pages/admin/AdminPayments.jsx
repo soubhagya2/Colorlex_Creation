@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { API_BASE_URL, apiFetch } from '../../services/api';
+import { Skeleton, TableRowsSkeleton } from '../../components/skeletons/Skeleton';
 
 const getOrderAmount = (o) =>
   o?.totalAmount != null
@@ -180,8 +181,17 @@ export default function AdminPayments() {
               <CheckCircle2 className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-emerald-400">₹{summary.paidTotal.toFixed(2)}</div>
-          <p className="mt-1 text-xs text-slate-400">{summary.paidCount} paid orders</p>
+          {loading ? (
+            <div className="mt-2 space-y-2">
+              <Skeleton className="h-8 w-28 rounded-lg" />
+              <Skeleton className="h-3 w-20 rounded" />
+            </div>
+          ) : (
+            <div className="content-reveal">
+              <div className="mt-2 text-2xl font-black text-emerald-400">₹{summary.paidTotal.toFixed(2)}</div>
+              <p className="mt-1 text-xs text-slate-400">{summary.paidCount} paid orders</p>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-amber-500/25 bg-slate-900/70 p-4 shadow-lg">
@@ -191,8 +201,17 @@ export default function AdminPayments() {
               <Clock className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-amber-400">₹{summary.dueTotal.toFixed(2)}</div>
-          <p className="mt-1 text-xs text-slate-400">{summary.dueCount} orders with payment due</p>
+          {loading ? (
+            <div className="mt-2 space-y-2">
+              <Skeleton className="h-8 w-28 rounded-lg" />
+              <Skeleton className="h-3 w-32 rounded" />
+            </div>
+          ) : (
+            <div className="content-reveal">
+              <div className="mt-2 text-2xl font-black text-amber-400">₹{summary.dueTotal.toFixed(2)}</div>
+              <p className="mt-1 text-xs text-slate-400">{summary.dueCount} orders with payment due</p>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-purple-500/25 bg-slate-900/70 p-4 shadow-lg">
@@ -202,8 +221,17 @@ export default function AdminPayments() {
               <CreditCard className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-white">₹{summary.onlineTotal.toFixed(2)}</div>
-          <p className="mt-1 text-xs text-slate-400">{summary.onlineCount} online transactions</p>
+          {loading ? (
+            <div className="mt-2 space-y-2">
+              <Skeleton className="h-8 w-28 rounded-lg" />
+              <Skeleton className="h-3 w-28 rounded" />
+            </div>
+          ) : (
+            <div className="content-reveal">
+              <div className="mt-2 text-2xl font-black text-white">₹{summary.onlineTotal.toFixed(2)}</div>
+              <p className="mt-1 text-xs text-slate-400">{summary.onlineCount} online transactions</p>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg">
@@ -213,10 +241,19 @@ export default function AdminPayments() {
               <Wallet className="h-4 w-4" />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-white">
-            {summary.codDueCount} <span className="text-sm font-semibold text-amber-400">Due</span>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">{summary.codPaidCount} collected on delivery/pickup</p>
+          {loading ? (
+            <div className="mt-2 space-y-2">
+              <Skeleton className="h-8 w-20 rounded-lg" />
+              <Skeleton className="h-3 w-36 rounded" />
+            </div>
+          ) : (
+            <div className="content-reveal">
+              <div className="mt-2 text-2xl font-black text-white">
+                {summary.codDueCount} <span className="text-sm font-semibold text-amber-400">Due</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">{summary.codPaidCount} collected on delivery/pickup</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -287,11 +324,10 @@ export default function AdminPayments() {
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-sm">
             {loading ? (
-              <tr>
-                <td colSpan="7" className="p-8 text-center text-slate-400">
-                  Loading payment records...
-                </td>
-              </tr>
+              <TableRowsSkeleton
+                rows={6}
+                columns={['stack', 'stack', 'stack', 'badge', 'price', 'badge', 'actions']}
+              />
             ) : filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan="7" className="p-8 text-center text-slate-400">
@@ -309,7 +345,7 @@ export default function AdminPayments() {
                 const badgeLabel = PAYMENT_LABEL[o.paymentStatus] || o.paymentStatus;
 
                 return (
-                  <tr key={o._id} className="hover:bg-slate-900/50 transition-colors">
+                  <tr key={o._id} className="content-reveal hover:bg-slate-900/50 transition-colors">
                     <td className="p-4">
                       <span className="font-extrabold text-white block">{o.orderNumber}</span>
                       <span className="text-xs text-slate-400">{new Date(o.createdAt).toLocaleDateString()}</span>

@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FileCheck, FileText, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
+import { AccountOrdersSkeleton } from '../components/skeletons/Skeleton';
 
 const PIPELINE_STEPS = ['Pending', 'Design Review', 'Printing', 'Shipped', 'Delivered'];
 
@@ -78,14 +80,14 @@ export default function Account() {
         <h2 className="text-xl font-extrabold text-white">Order History & Production Timeline</h2>
 
         {loading ? (
-          <div className="py-12 text-center text-slate-400">Loading your orders...</div>
+          <AccountOrdersSkeleton count={2} />
         ) : orders.length === 0 ? (
-          <div className="bg-slate-900/80 border border-slate-800 p-8 rounded-2xl text-center text-slate-400 text-sm shadow-sm">
+          <div className="content-reveal bg-slate-900/80 border border-slate-800 p-8 rounded-2xl text-center text-slate-400 text-sm shadow-sm">
             You haven't placed any print orders yet.
           </div>
         ) : (
           orders.map((ord) => (
-            <div key={ord._id} className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-sm">
+            <div key={ord._id} className="content-reveal bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-4 gap-2">
                 <div>
                   <span className="font-mono font-black text-purple-400 text-sm">{ord.orderNumber}</span>
@@ -135,9 +137,14 @@ export default function Account() {
                       </small>
                       {item.variantSelections?.referenceDesign?.imageUrl && (
                         <div className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-950/30 px-2 py-1 text-[10px] text-purple-200">
-                          <img
-                            src={getMediaUrl(item.variantSelections.referenceDesign.imageUrl)}
+                          <OptimizedImage
+                            src={item.variantSelections.referenceDesign.imageUrl}
                             alt={item.variantSelections.referenceDesign.title || 'Reference design'}
+                            width={20}
+                            height={20}
+                            maxWidth={80}
+                            widths={[40, 80]}
+                            sizes="20px"
                             className="h-5 w-5 shrink-0 rounded object-cover"
                           />
                           <span>

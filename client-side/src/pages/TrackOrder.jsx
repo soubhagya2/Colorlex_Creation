@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
+import { TrackOrderSkeleton } from '../components/skeletons/Skeleton';
 
 const STEPS = [
   { key: 'Pending', label: 'Order Placed', icon: Package },
@@ -159,8 +161,10 @@ export default function TrackOrder() {
       </div>
 
       {/* Order Details */}
-      {order && (
-        <div className="mx-auto max-w-4xl space-y-5">
+      {loading ? (
+        <TrackOrderSkeleton />
+      ) : order ? (
+        <div className="content-reveal mx-auto max-w-4xl space-y-5">
           {/* Header + Stepper */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
@@ -294,7 +298,16 @@ export default function TrackOrder() {
                   <div key={i} className="flex items-center justify-between gap-3 p-3 text-xs">
                     <div className="flex items-center gap-3">
                       {item.image ? (
-                        <img src={getMediaUrl(item.image)} alt={item.title} className="h-10 w-10 rounded-lg object-cover" />
+                        <OptimizedImage
+                          src={item.image}
+                          alt={item.title}
+                          width={40}
+                          height={40}
+                          maxWidth={120}
+                          widths={[80, 120]}
+                          sizes="40px"
+                          className="h-10 w-10 rounded-lg object-cover"
+                        />
                       ) : (
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-slate-500">
                           <Printer className="h-4 w-4" />
@@ -335,7 +348,7 @@ export default function TrackOrder() {
             </div>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Phone, Mail, MapPin, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../services/api';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 
 const PHONE = '+91 77352 49873';
 const PHONE_LINK = 'tel:+917735249873';
@@ -69,6 +70,12 @@ export default function Contact() {
           <img
             src="/images/contact-panda-precise.png"
             alt="ColorLex mascot panda"
+            width={420}
+            height={330}
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+            onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
             className="mx-auto h-auto w-full max-w-[400px] object-contain lg:mx-0"
           />
 

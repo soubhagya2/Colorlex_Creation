@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { UploadCloud, ExternalLink, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiFetch, getMediaUrl } from '../../services/api';
+import { apiFetch } from '../../services/api';
 import CloudinaryImageField from '../../components/admin/CloudinaryImageField';
+import OptimizedImage from '../../components/OptimizedImage';
+import { DesignQueueSkeleton } from '../../components/skeletons/Skeleton';
 
 export default function AdminDesignQueue() {
   const [requests, setRequests] = useState([]);
@@ -10,7 +12,7 @@ export default function AdminDesignQueue() {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [proofForm, setProofForm] = useState({
-    proofUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+    proofUrl: '',
     notes: 'Version 1.0 - High resolution CMYK artwork proof prepared for printing approval.'
   });
 
@@ -33,7 +35,7 @@ export default function AdminDesignQueue() {
   const openUploadModal = (reqItem) => {
     setSelectedRequest(reqItem);
     setProofForm({
-      proofUrl: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80',
+      proofUrl: '',
       notes: `Version ${ (reqItem.proofs?.length || 0) + 1 }.0 - Adjusted layout according to print requirements.`
     });
     setShowUploadModal(true);
@@ -64,13 +66,14 @@ export default function AdminDesignQueue() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {loading ? (
+        <DesignQueueSkeleton />
+      ) : (
+      <div className="content-reveal grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-1 space-y-3">
           <h3 className="text-xs font-extrabold uppercase text-slate-400 tracking-wider mb-2">Active Requests Queue ({requests.length})</h3>
 
-          {loading ? (
-            <div className="p-6 text-center text-slate-400 text-sm">Loading requests...</div>
-          ) : requests.length === 0 ? (
+          {requests.length === 0 ? (
             <div className="p-6 text-center text-slate-400 text-sm bg-slate-950/60 rounded-2xl border border-slate-800">
               No design requests pending.
             </div>
@@ -136,9 +139,14 @@ export default function AdminDesignQueue() {
                     </div>
 
                     <div className="flex items-center space-x-4">
-                      <img
-                        src={getMediaUrl(pf.proofUrl)}
+                      <OptimizedImage
+                        src={pf.proofUrl}
                         alt="Proof preview"
+                        width={96}
+                        height={96}
+                        maxWidth={240}
+                        widths={[96, 192, 240]}
+                        sizes="96px"
                         className="w-24 h-24 rounded-lg object-cover border border-slate-800 shrink-0"
                       />
                       <div className="flex-1 text-xs space-y-1">
@@ -160,6 +168,7 @@ export default function AdminDesignQueue() {
           )}
         </div>
       </div>
+      )}
 
       {showUploadModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">

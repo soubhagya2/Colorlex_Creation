@@ -8,6 +8,9 @@ import {
 import { apiFetch, API_BASE_URL, getMediaUrl } from '../services/api';
 import { useCart } from '../context/CartContext';
 import ProductReviewsSection from '../components/ProductReviewsSection';
+import OptimizedImage from '../components/OptimizedImage';
+import { ProductDetailSkeleton } from '../components/skeletons/Skeleton';
+import { DEFAULT_FALLBACK_IMAGE } from '../utils/imageOptimizer';
 
 /* Same shared horizontal margin as Home and Footer. */
 const SECTION = 'mx-3 sm:mx-6 lg:mx-8';
@@ -130,6 +133,7 @@ export default function ProductDetail() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [loadedImageSrcs, setLoadedImageSrcs] = useState(() => new Set());
 
   // Variant selections
   const [selectedSize, setSelectedSize] = useState('');
@@ -282,6 +286,15 @@ export default function ProductDetail() {
 
   const safeActiveImageIdx = activeImageIdx < productImages.length ? activeImageIdx : 0;
   const activeImageSrc = getMediaUrl(productImages[safeActiveImageIdx]) || '/images/banner-6.png';
+  const mainImageLoaded = loadedImageSrcs.has(activeImageSrc);
+  const markMainImageLoaded = (src) => {
+    setLoadedImageSrcs((prev) => {
+      if (prev.has(src)) return prev;
+      const next = new Set(prev);
+      next.add(src);
+      return next;
+    });
+  };
 
   const stepActiveImage = (delta) => {
     if (productImages.length <= 1) return;
@@ -364,12 +377,7 @@ export default function ProductDetail() {
   };
 
   if (loading) {
-    return (
-      <div className={`${SECTION} space-y-3 py-24 text-center text-slate-400`}>
-        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-purple-500 border-t-transparent" />
-        <p className="text-sm font-semibold">Loading product configurator...</p>
-      </div>
-    );
+    return <ProductDetailSkeleton sectionClass={SECTION} />;
   }
 
   if (!product) {
@@ -391,7 +399,7 @@ export default function ProductDetail() {
       : [1, 2, 5, 10];
 
   return (
-    <div className="space-y-6 pb-8 pt-6 sm:space-y-8 sm:pt-8">
+    <div className="content-reveal space-y-6 pb-8 pt-6 sm:space-y-8 sm:pt-8">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -410,10 +418,23 @@ export default function ProductDetail() {
         <div className="space-y-5 sm:space-y-6 lg:col-span-5">
           <div className="relative overflow-hidden rounded-3xl border border-slate-800/90 bg-gray-300 shadow-2xl">
             <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-gray-300">
-              <img
+              {!mainImageLoaded && (
+                <div aria-hidden="true" className="skeleton-light absolute inset-0" />
+              )}
+              <OptimizedImage
                 src={activeImageSrc}
                 alt={product.name}
-                className="h-full w-full object-contain"
+                width={800}
+                height={600}
+                maxWidth={1200}
+                widths={[480, 800, 1200]}
+                sizes="(max-width: 1024px) 100vw, 42vw"
+                priority
+                onLoad={() => markMainImageLoaded(activeImageSrc)}
+                onError={() => markMainImageLoaded(activeImageSrc)}
+                className={`h-full w-full object-contain transition-opacity duration-300 ${
+                  mainImageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
               />
 
               {productImages.length > 1 && (
@@ -456,9 +477,14 @@ export default function ProductDetail() {
                         : 'border-slate-700 opacity-85 hover:border-slate-500 hover:opacity-100'
                     }`}
                   >
-                    <img
-                      src={getMediaUrl(imgUrl)}
+                    <OptimizedImage
+                      src={imgUrl}
                       alt={`Sample ${idx + 1}`}
+                      width={240}
+                      height={180}
+                      maxWidth={240}
+                      widths={[120, 240]}
+                      sizes="120px"
                       className="h-full w-full object-contain"
                     />
                   </button>
@@ -806,10 +832,15 @@ export default function ProductDetail() {
                     aria-label={`View ${img.title || `customer display ${idx + 1}`}`}
                     className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500 sm:rounded-xl"
                   >
-                    <img
-                      src={getMediaUrl(img.imageUrl)}
+                    <OptimizedImage
+                      src={img.imageUrl}
                       alt={img.title || `${product.name} customer display ${idx + 1}`}
-                      loading="lazy"
+                      width={480}
+                      height={640}
+                      maxWidth={640}
+                      widths={[320, 480, 640]}
+                      sizes="(max-width: 640px) 50vw, 25vw"
+                      deferUntilVisible
                       className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                     {img.tag && (
@@ -879,9 +910,15 @@ export default function ProductDetail() {
             </div>
 
             <div className="relative flex items-center justify-center bg-gray-300 p-3 sm:p-5">
-              <img
-                src={getMediaUrl(referenceImages[galleryPreviewIdx].imageUrl)}
+              <OptimizedImage
+                src={referenceImages[galleryPreviewIdx].imageUrl}
                 alt={referenceImages[galleryPreviewIdx].title || `Customer display ${galleryPreviewIdx + 1}`}
+                width={1200}
+                height={900}
+                maxWidth={1400}
+                widths={[640, 1024, 1400]}
+                sizes="90vw"
+                priority
                 className="max-h-[68vh] w-auto rounded-xl object-contain"
               />
 
@@ -972,7 +1009,7 @@ export default function ProductDetail() {
           <div ref={suggestionsRef} className="scrollbar-hide flex gap-3.5 overflow-x-auto scroll-smooth pb-2 sm:gap-5">
             {suggestedProducts.map((sp) => {
               const catName = typeof sp.category === 'object' ? sp.category?.name : '';
-              const heroImage = getMediaUrl(sp.images?.[0]) || '/images/banner-6.png';
+              const heroImage = sp.images?.[0] || DEFAULT_FALLBACK_IMAGE;
 
               return (
                 <Link
@@ -981,10 +1018,15 @@ export default function ProductDetail() {
                   className="group relative flex w-[72%] shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/60 hover:shadow-xl sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]"
                 >
                   <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gray-300">
-                    <img
+                    <OptimizedImage
                       src={heroImage}
                       alt={sp.name}
-                      loading="lazy"
+                      width={640}
+                      height={480}
+                      maxWidth={640}
+                      widths={[320, 480, 640]}
+                      sizes="(max-width: 640px) 72vw, (max-width: 1024px) 50vw, 25vw"
+                      deferUntilVisible
                       className="h-full w-full object-contain"
                     />
 

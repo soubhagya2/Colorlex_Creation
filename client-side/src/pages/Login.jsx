@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Mail, User, Phone, AlertCircle, CheckCircle2, ArrowRight, ArrowLeft, Sparkles, ShieldCheck } from 'lucide-react';
+import { Mail, User, Phone, AlertCircle, CheckCircle2, ArrowRight, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../services/api';
 import PasswordInput from '../components/PasswordInput';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
+
+const REMEMBER_EMAIL_KEY = 'colorlex_remembered_email';
 
 export default function Login() {
   const [searchParams] = useSearchParams();
@@ -15,7 +18,8 @@ export default function Login() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [forgotMessage, setForgotMessage] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => localStorage.getItem(REMEMBER_EMAIL_KEY) || '');
+  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem(REMEMBER_EMAIL_KEY)));
   const [password, setPassword] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -37,10 +41,25 @@ export default function Login() {
     }
   }, [user, isAdmin, navigate, redirectTarget]);
 
+  const handleRememberMeChange = (e) => {
+    const checked = e.target.checked;
+    setRememberMe(checked);
+    if (checked) {
+      if (email.trim()) localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim());
+    } else {
+      localStorage.removeItem(REMEMBER_EMAIL_KEY);
+    }
+  };
+
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
+    if (rememberMe && email.trim()) {
+      localStorage.setItem(REMEMBER_EMAIL_KEY, email.trim());
+    } else {
+      localStorage.removeItem(REMEMBER_EMAIL_KEY);
+    }
     try {
       const loggedUser = await login(email, password);
       if (loggedUser && (loggedUser.role === 'super_admin' || loggedUser.role === 'staff')) {
@@ -129,10 +148,6 @@ export default function Login() {
     }
   };
 
-  const fillDemoAdmin = () => { setIsRegister(false); setEmail('admin@colorlex.com'); setPassword('admin123'); };
-  const fillDemoStaff = () => { setIsRegister(false); setEmail('staff@colorlex.com'); setPassword('staff123'); };
-  const fillDemoCustomer = () => { setIsRegister(false); setEmail('customer@colorlex.com'); setPassword('customer123'); };
-
   const inputCls = "w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 transition";
 
   return (
@@ -143,7 +158,17 @@ export default function Login() {
       <div className="w-full max-w-md bg-slate-900/90 backdrop-blur-xl rounded-3xl p-8 shadow-2xl border border-slate-800 relative z-10">
         {/* Header */}
         <div className="text-center mb-8">
-          <img src="/images/logo.png" alt="ColorLex Logo" className="w-36 h-36 mx-auto rounded-3xl object-contain shadow-lg mb-4" />
+          <img
+            src="/images/logo.png"
+            alt="ColorLex Logo"
+            width={144}
+            height={144}
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+            onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
+            className="w-36 h-36 mx-auto rounded-3xl object-contain shadow-lg mb-4"
+          />
           <h1 className="text-2xl font-extrabold text-white tracking-tight">
             {forgotStep
               ? 'Reset Your Password'
@@ -313,6 +338,15 @@ export default function Login() {
               </div>
               <PasswordInput key="login-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
+            <label className="flex items-center space-x-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={handleRememberMeChange}
+                className="w-4 h-4 rounded border-slate-700 bg-slate-950 text-purple-600 focus:ring-purple-500 focus:ring-offset-0 accent-purple-600 cursor-pointer"
+              />
+              <span className="text-xs font-medium text-slate-300">Remember me</span>
+            </label>
             <button type="submit" disabled={submitting} className="w-full mt-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold py-3 rounded-xl shadow-lg shadow-purple-600/30 flex items-center justify-center space-x-2 transition-all disabled:opacity-50 text-sm">
               <span>{submitting ? 'Authenticating...' : 'Sign In'}</span>
               <ArrowRight className="w-4 h-4" />
@@ -343,28 +377,6 @@ export default function Login() {
             </button>
           </form>
         )}
-
-        {/* Demo Credentials */}
-        <div className="mt-8 pt-6 border-t border-slate-800">
-          <div className="flex items-center space-x-1.5 text-xs text-purple-400 font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Quick Demo Login Credentials</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={fillDemoAdmin} className="text-left p-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/50 text-[11px] transition-all">
-              <span className="font-bold text-purple-400 flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> Admin</span>
-              <span className="text-slate-400 block truncate text-[10px]">admin@colorlex.com</span>
-            </button>
-            <button type="button" onClick={fillDemoStaff} className="text-left p-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/50 text-[11px] transition-all">
-              <span className="font-bold text-indigo-400 block">Staff</span>
-              <span className="text-slate-400 block truncate text-[10px]">staff@colorlex.com</span>
-            </button>
-            <button type="button" onClick={fillDemoCustomer} className="text-left p-2.5 rounded-xl bg-slate-950/70 hover:bg-slate-800 border border-slate-800 hover:border-pink-500/50 text-[11px] transition-all">
-              <span className="font-bold text-pink-400 block">Customer</span>
-              <span className="text-slate-400 block truncate text-[10px]">customer@colorlex.com</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

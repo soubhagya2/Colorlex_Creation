@@ -1,10 +1,16 @@
 import React from 'react';
 import { LogOut, ExternalLink, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
 export default function AdminNavbar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    navigate('/', { replace: true });
+    logout();
+  };
 
   return (
     <header className="h-16 bg-slate-900/90 backdrop-blur-md border-b border-slate-800/80 px-6 flex items-center justify-between sticky top-0 z-30 shadow-sm">
@@ -35,7 +41,7 @@ export default function AdminNavbar() {
             {user?.name?.charAt(0) || 'A'}
           </div>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             className="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-950/40 transition-colors"
             title="Sign out of Admin Panel"
           >

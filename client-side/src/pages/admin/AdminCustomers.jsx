@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Search, Mail, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../services/api';
+import { TableRowsSkeleton } from '../../components/skeletons/Skeleton';
 
 export default function AdminCustomers() {
   const [users, setUsers] = useState([]);
@@ -82,16 +83,17 @@ export default function AdminCustomers() {
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-sm">
             {loading ? (
-              <tr>
-                <td colSpan="5" className="p-8 text-center text-slate-400">Loading user roster...</td>
-              </tr>
+              <TableRowsSkeleton
+                rows={6}
+                columns={['avatar', 'stack', 'badge', 'text', 'actions']}
+              />
             ) : filteredUsers.length === 0 ? (
               <tr>
                 <td colSpan="5" className="p-8 text-center text-slate-400">No users found.</td>
               </tr>
             ) : (
               filteredUsers.map((u) => (
-                <tr key={u._id} className="hover:bg-slate-900/50 transition-colors">
+                <tr key={u._id} className="content-reveal hover:bg-slate-900/50 transition-colors">
                   <td className="p-4">
                     <div className="flex items-center space-x-3">
                       <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-xs text-white">

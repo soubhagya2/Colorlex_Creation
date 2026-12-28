@@ -63,8 +63,20 @@ app.options('*', cors(corsOptions));
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Serve static uploads
-app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
+// Serve static uploads with long-lived browser caching headers
+app.use(
+  '/uploads',
+  express.static(path.join(__dirname, 'public/uploads'), {
+    maxAge: '30d',
+    etag: true,
+    lastModified: true,
+    setHeaders: (res, filePath) => {
+      if (/\.(png|jpe?g|webp|avif|gif|svg|ico)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'public, max-age=2592000, stale-while-revalidate=86400');
+      }
+    }
+  })
+);
 
 // API Routes
 app.use('/api/auth', authRoutes);

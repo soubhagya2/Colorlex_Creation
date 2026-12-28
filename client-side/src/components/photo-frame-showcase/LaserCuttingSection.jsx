@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Crosshair, Layers, Award, Sparkles, MessageCircle, Phone } from 'lucide-react';
 import cutouts from '../../assets/images/cutouts.png';
+import { handleImageError } from '../../utils/imageOptimizer';
 /**
  * Section 5: Precision Laser Cutting & 3D Décor Products
  * Uses /images/banner-7.png for the showcase image.
@@ -60,8 +61,12 @@ export default function LaserCuttingSection() {
           <img
             src={cutouts}
             alt="Precision Laser Cutting and Engraving Services"
+            width={1536}
+            height={1024}
             className="w-full h-auto rounded-2xl"
             loading="lazy"
+            decoding="async"
+            onError={(e) => handleImageError(e, '/images/banner-7.png')}
           />
         </motion.div>
 

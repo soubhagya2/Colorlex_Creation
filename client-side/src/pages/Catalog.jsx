@@ -5,12 +5,14 @@ import {
   Gift, Scissors, Palette, BookMarked, X, Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
+import { ProductCardSkeleton, Skeleton } from '../components/skeletons/Skeleton';
+import { DEFAULT_FALLBACK_IMAGE } from '../utils/imageOptimizer';
 
 /* Same horizontal margin as Home and Footer */
 const WRAP = 'mx-8';
 
-const FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=400&q=80';
+const FALLBACK_IMAGE = DEFAULT_FALLBACK_IMAGE;
 
 /* One place for each category's icon and color */
 const CATEGORY_META = {
@@ -51,6 +53,7 @@ export default function Catalog() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const selectedCategory = searchParams.get('category') || '';
@@ -67,12 +70,16 @@ export default function Catalog() {
   /* Categories: load once */
   useEffect(() => {
     let ignore = false;
+    setCategoriesLoading(true);
     apiFetch('/categories')
       .then((res) => {
         if (ignore || !res?.success) return;
         setCategories([...res.data].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)));
       })
-      .catch((err) => console.error(err));
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (!ignore) setCategoriesLoading(false);
+      });
     return () => {
       ignore = true;
     };
@@ -169,8 +176,12 @@ export default function Catalog() {
           Printing Services Catalog
         </h1>
         <p className="max-w-2xl text-xs text-slate-400 sm:text-sm">
-          {loading ? 'Loading services…' : `${filteredProducts.length} services available`} — browse by
-          category, search by name, or configure your product for live pricing.
+          {loading ? (
+            <Skeleton className="mr-1.5 inline-block h-3.5 w-28 align-middle rounded" />
+          ) : (
+            <span className="content-reveal">{filteredProducts.length} services available</span>
+          )}{' '}
+          — browse by category, search by name, or configure your product for live pricing.
         </p>
       </div>
 
@@ -195,27 +206,38 @@ export default function Catalog() {
               All Services
             </button>
 
-            {categories.map((cat) => {
-              const { icon: Icon } = getMeta(cat.name);
-              const color = getColor(cat.name);
-              const active = selectedCategory === cat.slug;
+            {categoriesLoading
+              ? Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    aria-hidden="true"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5"
+                  >
+                    <Skeleton className="h-4 w-4 shrink-0 rounded" />
+                    <Skeleton className="h-3.5 flex-1 rounded" />
+                  </div>
+                ))
+              : categories.map((cat) => {
+                  const { icon: Icon } = getMeta(cat.name);
+                  const color = getColor(cat.name);
+                  const active = selectedCategory === cat.slug;
 
-              return (
-                <button
-                  type="button"
-                  key={cat._id}
-                  onClick={() => handleCategorySelect(cat.slug)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-all ${
-                    active
-                      ? `${color.bg} ${color.text} ${color.border}`
-                      : 'border-transparent text-slate-400 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? color.text : 'text-slate-500'}`} />
-                  <span className="truncate text-xs">{cat.name}</span>
-                </button>
-              );
-            })}
+                  return (
+                    <button
+                      type="button"
+                      key={cat._id}
+                      onClick={() => handleCategorySelect(cat.slug)}
+                      className={`content-reveal flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-all ${
+                        active
+                          ? `${color.bg} ${color.text} ${color.border}`
+                          : 'border-transparent text-slate-400 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? color.text : 'text-slate-500'}`} />
+                      <span className="truncate text-xs">{cat.name}</span>
+                    </button>
+                  );
+                })}
           </div>
         </aside>
 
@@ -301,45 +323,36 @@ export default function Catalog() {
               All
             </button>
 
-            {categories.map((cat) => {
-              const { icon: Icon } = getMeta(cat.name);
-              const active = selectedCategory === cat.slug;
-              return (
-                <button
-                  type="button"
-                  key={cat._id}
-                  onClick={() => handleCategorySelect(cat.slug)}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
-                    active
-                      ? 'border-purple-600 bg-purple-600 text-white'
-                      : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {cat.name}
-                </button>
-              );
-            })}
+            {categoriesLoading
+              ? Array.from({ length: 6 }).map((_, idx) => (
+                  <Skeleton key={idx} className="h-[34px] w-28 shrink-0 rounded-full" />
+                ))
+              : categories.map((cat) => {
+                  const { icon: Icon } = getMeta(cat.name);
+                  const active = selectedCategory === cat.slug;
+                  return (
+                    <button
+                      type="button"
+                      key={cat._id}
+                      onClick={() => handleCategorySelect(cat.slug)}
+                      className={`content-reveal flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
+                        active
+                          ? 'border-purple-600 bg-purple-600 text-white'
+                          : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-500 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {cat.name}
+                    </button>
+                  );
+                })}
           </div>
 
           {/* Product grid */}
           <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
             {loading ? (
               Array.from({ length: 9 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="animate-pulse overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70"
-                >
-                  <div className="aspect-[4/3] bg-slate-800" />
-                  <div className="space-y-3 p-3 sm:p-4">
-                    <div className="h-4 w-3/4 rounded bg-slate-800" />
-                    <div className="hidden h-3 w-full rounded bg-slate-800 sm:block" />
-                    <div className="flex items-center justify-between pt-2">
-                      <div className="h-5 w-16 rounded bg-slate-800" />
-                      <div className="h-8 w-8 rounded-xl bg-slate-800" />
-                    </div>
-                  </div>
-                </div>
+                <ProductCardSkeleton key={i} variant="catalog" />
               ))
             ) : filteredProducts.length === 0 ? (
               <div className="col-span-full space-y-4 py-16 text-center text-slate-400 sm:py-20">
@@ -394,14 +407,20 @@ export default function Catalog() {
                   <Link
                     key={prod._id}
                     to={`/product/${prod.slug}`}
-                    className="group flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/60 hover:shadow-xl hover:shadow-purple-950/40"
+                    className="content-reveal group flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-slate-900/70 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-purple-500/60 hover:shadow-xl hover:shadow-purple-950/40"
                   >
                     {/* Image */}
                     <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-950">
-                      <img
+                      <OptimizedImage
                         src={prod.images?.[0] || FALLBACK_IMAGE}
                         alt={prod.name}
-                        loading="lazy"
+                        width={640}
+                        height={480}
+                        maxWidth={640}
+                        widths={[320, 480, 640]}
+                        sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 26vw"
+                        deferUntilVisible
+                        fallback={FALLBACK_IMAGE}
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from "../utils/imageOptimizer";
 
 import banner1 from "/images/banner-1.png";
 import banner2 from "/images/banner-2.png";
@@ -57,6 +58,9 @@ export const bannerSlides = [
 
 export default function Hero({ onSlideChange }) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
+  const [readyImages, setReadyImages] = useState(() => new Set());
+  const imgRefs = useRef({});
   const [isPlaying, setIsPlaying] = useState(true);
   const [touchStartX, setTouchStartX] = useState(null);
   const [touchEndX, setTouchEndX] = useState(null);
@@ -83,6 +87,16 @@ export default function Hero({ onSlideChange }) {
 
   useEffect(() => {
     if (onSlideChange) onSlideChange(currentIndex);
+    setLoadedSlides((prev) => {
+      const nextIdx = (currentIndex + 1) % bannerSlides.length;
+      const prevIdx = (currentIndex - 1 + bannerSlides.length) % bannerSlides.length;
+      if (prev.has(currentIndex) && prev.has(nextIdx) && prev.has(prevIdx)) return prev;
+      const updated = new Set(prev);
+      updated.add(currentIndex);
+      updated.add(nextIdx);
+      updated.add(prevIdx);
+      return updated;
+    });
   }, [currentIndex, onSlideChange]);
 
   // Autoplay timer
@@ -93,6 +107,25 @@ export default function Hero({ onSlideChange }) {
     }, SLIDE_DURATION);
     return () => clearInterval(timer);
   }, [isPlaying, handleNext]);
+
+  const markImageReady = useCallback((idx) => {
+    setReadyImages((prev) => {
+      if (prev.has(idx)) return prev;
+      const next = new Set(prev);
+      next.add(idx);
+      return next;
+    });
+  }, []);
+
+  // Immediately reveal cached images that finished loading before onLoad attached
+  useEffect(() => {
+    loadedSlides.forEach((idx) => {
+      const el = imgRefs.current[idx];
+      if (el && el.complete && el.naturalWidth > 0) {
+        markImageReady(idx);
+      }
+    });
+  }, [loadedSlides, markImageReady]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -183,15 +216,34 @@ export default function Hero({ onSlideChange }) {
               {/* Full-width responsive aspect ratio covering edge-to-edge */}
               <div
                 onClick={(e) => handleBannerClick(e, slide.productLink)}
-                className="relative w-full sm:aspect-[2.45/1] md:aspect-[2.75/1] lg:aspect-[2.85/1] block overflow-hidden bg-slate-950 cursor-pointer"
+                className="relative w-full aspect-[2.2/1] sm:aspect-[2.45/1] md:aspect-[2.75/1] lg:aspect-[2.85/1] block overflow-hidden bg-slate-950 cursor-pointer"
                 title={`Click to view ${slide.title}`}
               >
+                {!readyImages.has(idx) && (
+                  <div
+                    aria-hidden="true"
+                    className="skeleton absolute inset-0"
+                  />
+                )}
                 <img
-                  src={slide.image}
+                  ref={(el) => {
+                    imgRefs.current[idx] = el;
+                  }}
+                  src={loadedSlides.has(idx) ? slide.image : undefined}
                   alt={slide.title}
+                  width={2048}
+                  height={768}
                   loading={idx === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                  className="w-full h-auto object-contain sm:h-full sm:object-cover transition-transform duration-700 select-none pointer-events-none hover:scale-[1.01]"
+                  decoding={idx === 0 ? "sync" : "async"}
+                  fetchpriority={idx === 0 ? "high" : "low"}
+                  onLoad={() => markImageReady(idx)}
+                  onError={(e) => {
+                    handleImageError(e, DEFAULT_FALLBACK_IMAGE);
+                    markImageReady(idx);
+                  }}
+                  className={`w-full h-full object-contain sm:object-cover transition-[opacity,transform] duration-500 select-none pointer-events-none hover:scale-[1.01] ${
+                    readyImages.has(idx) ? "opacity-100" : "opacity-0"
+                  }`}
                 />
 
                 {/* Subtle bottom shadow vignette for clean indicator contrast */}

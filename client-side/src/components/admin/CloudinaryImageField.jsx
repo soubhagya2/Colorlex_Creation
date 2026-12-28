@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { UploadCloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getMediaUrl, uploadImagesToCloudinary } from '../../services/api';
+import { uploadImagesToCloudinary } from '../../services/api';
+import OptimizedImage from '../OptimizedImage';
 
 /**
  * Single-image URL input paired with a direct Cloudinary upload button and thumbnail preview.
@@ -57,9 +58,14 @@ export default function CloudinaryImageField({
 
       <div className="flex items-center gap-2">
         {value && (
-          <img
-            src={getMediaUrl(value)}
+          <OptimizedImage
+            src={value}
             alt="Preview"
+            width={40}
+            height={40}
+            maxWidth={120}
+            widths={[80, 120]}
+            sizes="40px"
             className="w-10 h-10 rounded-xl object-cover border border-slate-800 shrink-0 bg-slate-950"
           />
         )}

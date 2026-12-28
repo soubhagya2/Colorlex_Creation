@@ -4,7 +4,10 @@ import { Printer, Sparkles, ArrowRight, ShieldCheck, Zap, ChevronDown } from 'lu
 import Hero from './Hero';
 import PromoBanner from '../components/PromoBanner';
 import PhotoFrameShowcase from '../components/photo-frame-showcase/PhotoFrameShowcase';
+import OptimizedImage from '../components/OptimizedImage';
+import { CategoryStripSkeleton, ProductCardSkeleton } from '../components/skeletons/Skeleton';
 import { apiFetch } from '../services/api';
+import { DEFAULT_FALLBACK_IMAGE, handleImageError } from '../utils/imageOptimizer';
 import creative from '../assets/images/creative.png';
 import mobCreative from '../assets/images/mobCreative.png';
 
@@ -121,17 +124,10 @@ export default function Home() {
         <section className={`${SECTION} relative z-20`}>
           <div className="relative rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm sm:rounded-3xl sm:p-4">
             {loading ? (
-              <div className="flex items-center gap-3 overflow-x-auto py-1 scrollbar-hide sm:gap-4">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="flex min-w-[72px] animate-pulse flex-col items-center gap-2 sm:min-w-[88px]">
-                    <div className="h-16 w-16 rounded-full bg-slate-100 sm:h-24 sm:w-24" />
-                    <div className="h-3 w-12 rounded bg-slate-100" />
-                  </div>
-                ))}
-              </div>
+              <CategoryStripSkeleton count={6} />
             ) : (
               /* Scrolls sideways on mobile, dropdowns work from md up */
-              <div className="-mx-1 flex snap-x items-start gap-3 overflow-x-auto px-1 py-1 scrollbar-hide sm:gap-4 md:mx-0 md:items-center md:justify-between md:overflow-visible md:px-0">
+              <div className="content-reveal -mx-1 flex snap-x items-start gap-3 overflow-x-auto px-1 py-1 scrollbar-hide sm:gap-4 md:mx-0 md:items-center md:justify-between md:overflow-visible md:px-0">
                 {categories.slice(0, 6).map((cat, idx) => {
                   const categoryProducts = getCategoryProducts(cat);
                   const isOpen = openDropdownId === cat._id;
@@ -151,10 +147,15 @@ export default function Home() {
                         className="block h-16 w-16 overflow-hidden rounded-full border-2 border-transparent bg-slate-50 p-0.5 shadow-sm transition-all duration-300 group-hover:border-purple-200 group-hover:shadow-md sm:h-24 sm:w-24 sm:border-4 sm:p-1"
                       >
                         {cat.image ? (
-                          <img
+                          <OptimizedImage
                             src={cat.image}
                             alt={cat.name}
-                            loading="lazy"
+                            width={96}
+                            height={96}
+                            maxWidth={256}
+                            widths={[96, 160, 256]}
+                            sizes="(max-width: 640px) 64px, 96px"
+                            deferUntilVisible
                             className="h-full w-full rounded-full object-cover transition-transform duration-500 group-hover:scale-110"
                           />
                         ) : (
@@ -275,28 +276,26 @@ export default function Home() {
           <div className="grid grid-cols-2 gap-2.5 sm:gap-6 lg:grid-cols-4">
             {loading
               ? [...Array(4)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="animate-pulse space-y-3 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-3 sm:p-4"
-                  >
-                    <div className="aspect-[4/3] rounded-xl bg-slate-800" />
-                    <div className="h-4 w-3/4 rounded bg-slate-800" />
-                    <div className="h-3 w-1/2 rounded bg-slate-800" />
-                  </div>
+                  <ProductCardSkeleton key={i} variant="home" />
                 ))
               : displayProducts.slice(0, 4).map((prod) => (
                   <Link
                     key={prod._id}
                     to={`/product/${prod.slug}`}
-                    className="group flex min-w-0 flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/70 p-2 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-slate-600 hover:shadow-xl sm:rounded-2xl sm:p-4"
+                    className="content-reveal group flex min-w-0 flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/70 p-2 shadow-lg shadow-slate-950/40 transition-all duration-300 hover:-translate-y-1 hover:border-slate-600 hover:shadow-xl sm:rounded-2xl sm:p-4"
                   >
                     <div>
                       <div className="relative mb-2 aspect-[4/3] overflow-hidden rounded-lg bg-slate-950 sm:mb-4 sm:rounded-xl">
                         {prod.images?.[0] ? (
-                          <img
+                          <OptimizedImage
                             src={prod.images[0]}
                             alt={prod.name}
-                            loading="lazy"
+                            width={640}
+                            height={480}
+                            maxWidth={640}
+                            widths={[320, 480, 640]}
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                            deferUntilVisible
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         ) : (
@@ -375,14 +374,19 @@ export default function Home() {
       <section className={SECTION}>
         <div className="relative overflow-hidden rounded-2xl border border-purple-800/50 bg-gradient-to-r from-purple-950 via-slate-900 to-indigo-950 p-4 shadow-2xl shadow-purple-950/40 sm:rounded-3xl sm:p-10 md:p-12">
           {/* Artwork is hidden on mobile so it never sits behind the text */}
-        <picture>
-        <source media="(max-width: 768px)" srcSet={mobCreative} />
-        <img
-          src={creative}
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom opacity-30 md:opacity-100 md:object-contain md:object-right"
-        />
-      </picture>
+          <picture>
+            <source media="(max-width: 768px)" srcSet={mobCreative} width={1254} height={1254} />
+            <img
+              src={creative}
+              alt=""
+              width={3068}
+              height={724}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => handleImageError(e, DEFAULT_FALLBACK_IMAGE)}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom opacity-30 md:opacity-100 md:object-contain md:object-right"
+            />
+          </picture>
 
           <div className="pointer-events-none absolute inset-0 opacity-20">
             <div className="absolute right-0 top-0 h-56 w-56 -translate-y-1/2 translate-x-1/2 rounded-full bg-purple-500 blur-3xl sm:h-80 sm:w-80" />

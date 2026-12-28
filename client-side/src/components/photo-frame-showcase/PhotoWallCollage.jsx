@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import photoFrame from '../../assets/images/photoFrame.png';
+import { handleImageError } from '../../utils/imageOptimizer';
 
 /**
  * PhotoWallCollage
@@ -16,8 +17,12 @@ export default function PhotoWallCollage({ className = '' }) {
       <img
         src={photoFrame}
         alt="Premium Photo Frame Collection - Wall Collage Showcase"
-        className="w-full rounded-2xl "
+        width={1536}
+        height={1024}
+        className="w-full h-auto rounded-2xl"
         loading="lazy"
+        decoding="async"
+        onError={(e) => handleImageError(e, '/images/banner-6.png')}
       />
     </motion.div>
   );

@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, getMediaUrl } from '../services/api';
+import OptimizedImage from '../components/OptimizedImage';
+import { ProofApprovalSkeleton } from '../components/skeletons/Skeleton';
 
 export default function ProofApproval() {
   const { requestId } = useParams();
@@ -57,14 +59,14 @@ export default function ProofApproval() {
     }
   };
 
-  if (loading) return <div className="py-24 text-center text-slate-400">Loading design proof file...</div>;
+  if (loading) return <ProofApprovalSkeleton />;
 
   if (!request) return <div className="py-24 text-center text-slate-400">Design proof request record not found.</div>;
 
   const latestProof = request.proofs?.[request.proofs.length - 1];
 
   return (
-    <div className="max-w-4xl mx-auto px-4 md:px-8 py-10 space-y-8">
+    <div className="content-reveal max-w-4xl mx-auto px-4 md:px-8 py-10 space-y-8">
       <button
         onClick={() => navigate('/account')}
         className="inline-flex items-center space-x-2 text-xs font-semibold text-purple-400 hover:underline"
@@ -91,9 +93,15 @@ export default function ProofApproval() {
         {latestProof && (
           <div className="space-y-4">
             <div className="rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 p-2 text-center">
-              <img
-                src={getMediaUrl(latestProof.proofUrl)}
+              <OptimizedImage
+                src={latestProof.proofUrl}
                 alt="Digital Proof Preview"
+                width={900}
+                height={500}
+                maxWidth={1200}
+                widths={[480, 800, 1200]}
+                sizes="(max-width: 768px) 94vw, 800px"
+                priority
                 className="w-full max-h-[500px] object-contain rounded-xl mx-auto"
               />
               <div className="p-3 text-xs text-slate-400 flex items-center justify-between">

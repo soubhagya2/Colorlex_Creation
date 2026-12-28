@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { X, CheckCircle2, MessageCircle } from 'lucide-react';
-
-import photoFrameImg from '../assets/images/Photo Frame.png';
-import mugImg from '../assets/images/Mug.png';
+import OptimizedImage from './OptimizedImage';
 
 const WHATSAPP_NUMBER = '917735249873';
 
 const PRODUCTS = [
-  { id: 'visiting-card', name: 'Visiting Cards', tag: 'From ₹150', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796893261/colorlex/products/file_ixcy4a.png' },
-  { id: 'custom-mugs', name: 'Custom Mugs', tag: 'From ₹199', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796401257/colorlex/products/file_i9e87x.png' },
-  { id: 't-shirts', name: 'T-Shirts', tag: 'From ₹299', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796895937/colorlex/products/file_mtnv5q.png' },
-  { id: 'photo-frames', name: 'Photo Frames', tag: 'From ₹349', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798034363/Smiling_Family_Portrait_Shelf_Display.png' },
-  { id: 'laser-cutouts', name: 'Laser Cutouts', tag: 'From ₹400', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1796894465/colorlex/trending-designs/file_ouva5a.png' },
-  { id: 'banners-flex', name: 'Banners & Flex', tag: 'From ₹180', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798034696/Custom_Banner_Printing_Showcase.png' },
-  { id: 'certificates', name: 'Certificates', tag: 'From ₹20', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798035217/Elegant_Navy_and_Gold_Certificate_Mockup.png' },
-  { id: 'glow-sign-board', name: 'Glow Sign Board', tag: 'From ₹1000', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/v1798036679/Glowing_SBI_Bank_Branch_Signboard.png' },
+  { id: 'visiting-card', name: 'Visiting Cards', tag: 'From ₹150', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1796893261/colorlex/products/file_ixcy4a.png' },
+  { id: 'custom-mugs', name: 'Custom Mugs', tag: 'From ₹199', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1796401257/colorlex/products/file_i9e87x.png' },
+  { id: 't-shirts', name: 'T-Shirts', tag: 'From ₹299', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1796895937/colorlex/products/file_mtnv5q.png' },
+  { id: 'photo-frames', name: 'Photo Frames', tag: 'From ₹349', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1798034363/Smiling_Family_Portrait_Shelf_Display.png' },
+  { id: 'laser-cutouts', name: 'Laser Cutouts', tag: 'From ₹400', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1796894465/colorlex/trending-designs/file_ouva5a.png' },
+  { id: 'banners-flex', name: 'Banners & Flex', tag: 'From ₹180', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1798034696/Custom_Banner_Printing_Showcase.png' },
+  { id: 'certificates', name: 'Certificates', tag: 'From ₹20', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1798035217/Elegant_Navy_and_Gold_Certificate_Mockup.png' },
+  { id: 'glow-sign-board', name: 'Glow Sign Board', tag: 'From ₹1000', image: 'https://res.cloudinary.com/e5gwgkw9/image/upload/f_auto,q_auto,c_limit,w_480/v1798036679/Glowing_SBI_Bank_Branch_Signboard.png' },
 ];
 
 export default function QuickQuoteModal() {
@@ -101,7 +99,16 @@ export default function QuickQuoteModal() {
                   }`}
                 >
                   <div className="relative aspect-[3/2] sm:aspect-[4/3] w-full bg-slate-100">
-                    <img src={p.image} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
+                    <OptimizedImage
+                      src={p.image}
+                      alt={p.name}
+                      width={400}
+                      height={300}
+                      maxWidth={480}
+                      widths={[240, 360, 480]}
+                      sizes="(max-width: 640px) 46vw, 180px"
+                      className="h-full w-full object-cover"
+                    />
                     {on && (
                       <span className="absolute right-1.5 top-1.5 sm:right-2 sm:top-2 flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-orange-500 text-white shadow-sm">
                         <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

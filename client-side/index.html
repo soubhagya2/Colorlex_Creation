@@ -15,13 +15,176 @@
     <meta property="og:description" content="Custom digital printing, luxury photo frames, LED signage, and custom packaging studio in Kuruda, Baleshwar, Odisha." />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_IN" />
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
+    <link rel="dns-prefetch" href="https://res.cloudinary.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   </head>
   <body class="bg-slate-950 text-slate-100 font-sans selection:bg-purple-600 selection:text-white antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        .init-skel-shimmer {
+          position: relative;
+          overflow: hidden;
+          background-color: rgba(100, 116, 139, 0.28);
+        }
+        .init-skel-shimmer::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          transform: translateX(-100%);
+          background: linear-gradient(90deg, transparent 0%, rgba(203, 213, 225, 0.16) 50%, transparent 100%);
+          animation: initSkelSweep 1.5s ease-in-out infinite;
+        }
+        .init-skel-light {
+          position: relative;
+          overflow: hidden;
+          background-color: #e2e8f0;
+        }
+        .init-skel-light::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          transform: translateX(-100%);
+          background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
+          animation: initSkelSweep 1.5s ease-in-out infinite;
+        }
+        @keyframes initSkelSweep {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .init-skel-shimmer::after, .init-skel-light::after { animation: none; display: none; }
+        }
+        .init-skel-shell { min-height: 100vh; background: #020617; color: #f1f5f9; }
+        .init-skel-marquee { height: 28px; background: linear-gradient(90deg, #6b21a8, #4f46e5, #db2777); opacity: 0.75; }
+        .init-skel-nav { height: 54px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 16px; }
+        .init-skel-nav-search { height: 36px; flex: 1; border-radius: 12px; }
+        .init-skel-nav-desktop { display: none; }
+        .init-skel-hero { margin-top: 4px; width: 100%; aspect-ratio: 2.2 / 1; }
+        .init-skel-section { margin: 16px 12px 0; }
+        .init-skel-features { background: #fff; border-radius: 16px; padding: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .init-skel-feature-item { height: 48px; border-radius: 12px; }
+        .init-skel-cats { background: #fff; border-radius: 16px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden; }
+        .init-skel-cat { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 0 0 72px; }
+        .init-skel-cat-circle { width: 64px; height: 64px; border-radius: 9999px; }
+        .init-skel-cat-label { width: 48px; height: 12px; border-radius: 6px; }
+        .init-skel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .init-skel-card { border-radius: 12px; border: 1px solid rgba(30, 41, 59, 0.9); background: rgba(15, 23, 42, 0.7); padding: 8px; }
+        .init-skel-card-img { aspect-ratio: 4 / 3; border-radius: 8px; margin-bottom: 8px; }
+        .init-skel-card-title { height: 14px; width: 78%; border-radius: 6px; margin-bottom: 6px; }
+        .init-skel-card-foot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(30, 41, 59, 0.8); padding-top: 8px; margin-top: 8px; }
+        .init-skel-card-price { height: 18px; width: 52px; border-radius: 6px; }
+        .init-skel-card-btn { height: 24px; width: 64px; border-radius: 8px; }
+        @media (min-width: 640px) {
+          .init-skel-hero { aspect-ratio: 2.45 / 1; }
+          .init-skel-section { margin: 24px 24px 0; }
+          .init-skel-features { border-radius: 24px; padding: 16px; gap: 16px; }
+          .init-skel-feature-item { height: 74px; border-radius: 16px; }
+          .init-skel-cats { border-radius: 24px; padding: 16px; }
+          .init-skel-cat { flex: 0 0 88px; }
+          .init-skel-cat-circle { width: 96px; height: 96px; }
+          .init-skel-cat-label { width: 64px; height: 14px; }
+          .init-skel-grid { gap: 24px; }
+          .init-skel-card { border-radius: 16px; padding: 16px; }
+          .init-skel-card-img { border-radius: 12px; margin-bottom: 16px; }
+          .init-skel-card-title { height: 18px; margin-bottom: 10px; }
+          .init-skel-card-foot { padding-top: 12px; margin-top: 16px; }
+          .init-skel-card-price { height: 22px; width: 64px; }
+          .init-skel-card-btn { height: 32px; width: 96px; border-radius: 12px; }
+        }
+        @media (min-width: 768px) {
+          .init-skel-hero { aspect-ratio: 2.75 / 1; }
+          .init-skel-features { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media (min-width: 1024px) {
+          .init-skel-nav { height: 80px; padding: 0 48px; }
+          .init-skel-nav-search { display: none; }
+          .init-skel-nav-desktop { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 24px; }
+          .init-skel-hero { aspect-ratio: 2.85 / 1; }
+          .init-skel-section { margin: 32px 32px 0; }
+          .init-skel-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+      </style>
+      <div class="init-skel-shell" role="status" aria-label="Loading ColorLex Creation">
+        <div class="init-skel-marquee"></div>
+        <div class="init-skel-nav">
+          <div class="init-skel-light init-skel-nav-search"></div>
+          <div class="init-skel-nav-desktop">
+            <div class="init-skel-light" style="width:160px;height:44px;border-radius:10px;"></div>
+            <div style="display:flex;gap:24px;">
+              <div class="init-skel-light" style="width:52px;height:14px;border-radius:6px;"></div>
+              <div class="init-skel-light" style="width:68px;height:14px;border-radius:6px;"></div>
+              <div class="init-skel-light" style="width:88px;height:14px;border-radius:6px;"></div>
+              <div class="init-skel-light" style="width:96px;height:14px;border-radius:6px;"></div>
+              <div class="init-skel-light" style="width:60px;height:14px;border-radius:6px;"></div>
+            </div>
+            <div class="init-skel-light" style="flex:1;max-width:300px;height:38px;border-radius:12px;"></div>
+            <div style="display:flex;gap:10px;">
+              <div class="init-skel-light" style="width:86px;height:34px;border-radius:12px;"></div>
+              <div class="init-skel-light" style="width:78px;height:34px;border-radius:12px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="init-skel-shimmer init-skel-hero"></div>
+        <div class="init-skel-section">
+          <div class="init-skel-features">
+            <div class="init-skel-light init-skel-feature-item"></div>
+            <div class="init-skel-light init-skel-feature-item"></div>
+            <div class="init-skel-light init-skel-feature-item"></div>
+            <div class="init-skel-light init-skel-feature-item"></div>
+          </div>
+        </div>
+        <div class="init-skel-section">
+          <div class="init-skel-cats">
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+            <div class="init-skel-cat"><div class="init-skel-light init-skel-cat-circle"></div><div class="init-skel-light init-skel-cat-label"></div></div>
+          </div>
+        </div>
+        <div class="init-skel-section" style="padding-bottom:32px;">
+          <div class="init-skel-grid">
+            <div class="init-skel-card">
+              <div class="init-skel-shimmer init-skel-card-img"></div>
+              <div class="init-skel-shimmer init-skel-card-title"></div>
+              <div class="init-skel-card-foot">
+                <div class="init-skel-shimmer init-skel-card-price"></div>
+                <div class="init-skel-shimmer init-skel-card-btn"></div>
+              </div>
+            </div>
+            <div class="init-skel-card">
+              <div class="init-skel-shimmer init-skel-card-img"></div>
+              <div class="init-skel-shimmer init-skel-card-title"></div>
+              <div class="init-skel-card-foot">
+                <div class="init-skel-shimmer init-skel-card-price"></div>
+                <div class="init-skel-shimmer init-skel-card-btn"></div>
+              </div>
+            </div>
+            <div class="init-skel-card">
+              <div class="init-skel-shimmer init-skel-card-img"></div>
+              <div class="init-skel-shimmer init-skel-card-title"></div>
+              <div class="init-skel-card-foot">
+                <div class="init-skel-shimmer init-skel-card-price"></div>
+                <div class="init-skel-shimmer init-skel-card-btn"></div>
+              </div>
+            </div>
+            <div class="init-skel-card">
+              <div class="init-skel-shimmer init-skel-card-img"></div>
+              <div class="init-skel-shimmer init-skel-card-title"></div>
+              <div class="init-skel-card-foot">
+                <div class="init-skel-shimmer init-skel-card-price"></div>
+                <div class="init-skel-shimmer init-skel-card-btn"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

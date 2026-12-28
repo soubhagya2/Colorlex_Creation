@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Lightbulb, ShieldCheck, Wrench, Sparkles, MessageCircle } from 'lucide-react';
 import banner from '../../assets/images/banner.png';
+import { handleImageError } from '../../utils/imageOptimizer';
 /**
  * Section 2: Outdoor Advertisement & Glow Sign Board Printing
  * Uses /images/banner-5.png for the showcase image.
@@ -55,9 +56,12 @@ export default function GlowSignSection() {
           <img
             src={banner}
             alt="High-Impact Outdoor Signage and LED Glow Boards"
+            width={1536}
+            height={1024}
             className="w-full h-auto rounded-2xl"
             loading="lazy"
-            onError={(e) => { e.currentTarget.src = "/images/banner-4.png"; }}
+            decoding="async"
+            onError={(e) => handleImageError(e, '/images/banner-4.png')}
           />
         </motion.div>
 

@@ -11,7 +11,8 @@ import {
   ImagePlus
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { getMediaUrl, uploadImagesToCloudinary } from '../../services/api';
+import { uploadImagesToCloudinary } from '../../services/api';
+import OptimizedImage from '../OptimizedImage';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const ACCEPTED_TYPES = [
@@ -333,9 +334,14 @@ export default function ProductImageGalleryUpload({
               }`}
             >
               <div className="aspect-[4/3] bg-slate-900 overflow-hidden relative">
-                <img
-                  src={getMediaUrl(imgUrl)}
+                <OptimizedImage
+                  src={imgUrl}
                   alt={`Product view ${idx + 1}`}
+                  width={320}
+                  height={240}
+                  maxWidth={400}
+                  widths={[200, 320, 400]}
+                  sizes="(max-width: 640px) 45vw, 180px"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/40 pointer-events-none" />
@@ -423,6 +429,10 @@ export default function ProductImageGalleryUpload({
                 <img
                   src={item.previewUrl}
                   alt={item.name}
+                  width={320}
+                  height={240}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover opacity-40 blur-[1px]"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/50 p-2 text-center">

@@ -19,14 +19,14 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 // ─── Cloudinary fetch helper ──────────────────────────────────────────────────
 const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || 'e5gwgkw9';
 const cld = (url, w = 800) =>
-  `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/f_auto,q_auto,w_${w}/${encodeURIComponent(url)}`;
+  `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/f_auto,q_auto,c_limit,w_${w}/${encodeURIComponent(url)}`;
 
 // ─── Stock image library ──────────────────────────────────────────────────────
 const IMG = {
   visitingCard:    cld('https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=800&q=80'),
   visitingCard2:   cld('https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=80'),
   letterhead:      cld('https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=800&q=80'),
-  envelope:        cld('https://images.unsplash.com/photo-1569097360710-bec2da70bfe5?auto=format&fit=crop&w=800&q=80'),
+  envelope:        cld('https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=max&w=800&q=80'),
   idCard:          cld('https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=800&q=80'),
   certificate:     cld('https://images.unsplash.com/photo-1606761568499-6d2451b23c66?auto=format&fit=crop&w=800&q=80'),
   flyer:           cld('https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=800&q=80'),
@@ -37,23 +37,23 @@ const IMG = {
   photoprint:      cld('https://images.unsplash.com/photo-1518998053901-5348d3961a04?auto=format&fit=crop&w=800&q=80'),
   canvas:          cld('https://images.unsplash.com/photo-1547826039-bfc35e0f1ea8?auto=format&fit=crop&w=800&q=80'),
   flex:            cld('https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=800&q=80'),
-  vinyl:           cld('https://images.unsplash.com/photo-1612838320302-4b3b3996e3a6?auto=format&fit=crop&w=800&q=80'),
+  vinyl:           cld('https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=max&w=800&q=80'),
   banner:          cld('https://images.unsplash.com/photo-1562654501-a0ccc0fc3fb1?auto=format&fit=crop&w=800&q=80'),
   wallGraphics:    cld('https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80'),
   acrylicSign:     cld('https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?auto=format&fit=crop&w=800&q=80'),
   signboard:       cld('https://images.unsplash.com/photo-1563461660947-507ef49e9c47?auto=format&fit=crop&w=800&q=80'),
   ledSign:         cld('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80'),
-  pvcSign:         cld('https://images.unsplash.com/photo-1567604130959-7cdbb6de0e4c?auto=format&fit=crop&w=800&q=80'),
+  pvcSign:         cld('https://images.unsplash.com/photo-1563461660947-507ef49e9c47?auto=format&fit=max&w=800&q=80'),
   sticker:         cld('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80'),
   studentId:       cld('https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=800&q=80'),
   tshirt:          cld('https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80'),
   mug:             cld('https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80'),
-  cushion:         cld('https://images.unsplash.com/photo-1540746122696-dab30bd63f09?auto=format&fit=crop&w=800&q=80'),
+  cushion:         cld('https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=max&w=800&q=80'),
   keychain:        cld('https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80'),
   mobilecover:     cld('https://images.unsplash.com/photo-1601972599720-36938d4ecd31?auto=format&fit=crop&w=800&q=80'),
-  hoodie:          cld('https://images.unsplash.com/photo-1556821840-3a63f15732ce?auto=format&fit=crop&w=800&q=80'),
+  hoodie:          cld('https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=max&w=800&q=80'),
   laserWedding:    cld('https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80'),
-  laserEngraving:  cld('https://images.unsplash.com/photo-1558877385-da38e8e0ba76?auto=format&fit=crop&w=800&q=80'),
+  laserEngraving:  cld('https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=max&w=800&q=80'),
   logoDesign:      cld('https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=800&q=80'),
   designServices:  cld('https://images.unsplash.com/photo-1611532736597-de2d4265fba3?auto=format&fit=crop&w=800&q=80'),
   binding:         cld('https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=800&q=80'),

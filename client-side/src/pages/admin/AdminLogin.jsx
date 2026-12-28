@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Printer, Mail, AlertCircle, ArrowRight, Sparkles } from 'lucide-react';
+import { Printer, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
 import PasswordInput from '../../components/PasswordInput';
@@ -36,16 +36,6 @@ export default function AdminLogin() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const fillDemoAdmin = () => {
-    setEmail('admin@colorlex.com');
-    setPassword('admin123');
-  };
-
-  const fillDemoStaff = () => {
-    setEmail('staff@colorlex.com');
-    setPassword('staff123');
   };
 
   return (
@@ -111,32 +101,6 @@ export default function AdminLogin() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        <div className="mt-8 pt-6 border-t border-slate-800/80">
-          <div className="flex items-center space-x-1.5 text-xs text-purple-400 font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Quick Demo Credentials</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={fillDemoAdmin}
-              className="text-left p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs transition-colors"
-            >
-              <span className="font-bold text-slate-200 block">Super Admin</span>
-              <span className="text-slate-400 block truncate">admin@colorlex.com</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={fillDemoStaff}
-              className="text-left p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs transition-colors"
-            >
-              <span className="font-bold text-slate-200 block">Staff Role</span>
-              <span className="text-slate-400 block truncate">staff@colorlex.com</span>
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );

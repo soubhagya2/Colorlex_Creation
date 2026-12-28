@@ -3,17 +3,13 @@ import { Outlet, Navigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import AdminNavbar from './AdminNavbar';
 import { useAuth } from '../../context/AuthContext';
+import { AdminShellSkeleton } from '../skeletons/Skeleton';
 
 export default function AdminLayout() {
   const { user, loading, isAdmin } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-slate-400 text-sm animate-pulse">Loading ColorLex Admin Console...</p>
-      </div>
-    );
+    return <AdminShellSkeleton />;
   }
 
   if (!user || !isAdmin) {
